@@ -315,7 +315,12 @@ bettercap -version
 pwngrid -version
 hcxpcapngtool --version | head -1
 command -v nexutil
-/opt/.pwn/bin/python3 -c 'import dbus, smbus, spidev, lgpio, PIL, numpy, pwnagotchi; print("python modules ok, pwnagotchi", pwnagotchi.__version__)'
+# numpy is deliberately NOT checked: pwnagotchi imports it only from the
+# pwnagotchi/ui/hw/* physical-display drivers, which display_for() loads lazily
+# per configured display type. This headless build drives no physical panel, so
+# numpy is never imported at runtime and pip install pwnagotchi does not pull it
+# in. PIL stays: the web-UI renderer uses it even with no physical display.
+/opt/.pwn/bin/python3 -c 'import dbus, smbus, spidev, lgpio, PIL, pwnagotchi; print("python modules ok, pwnagotchi", pwnagotchi.__version__)'
 
 SIZE_AFTER="$(size_mb)"
 log "Root filesystem: ${SIZE_BEFORE} MB -> ${SIZE_AFTER} MB (saved $((SIZE_BEFORE - SIZE_AFTER)) MB)"
