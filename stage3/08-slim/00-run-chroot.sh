@@ -98,9 +98,15 @@ cut -f1 "${INDEX}" | sort -u > "${OWNED}"
 is_elf() { [ "$(head -c4 "$1" 2>/dev/null | od -An -c | tr -d ' ')" = '177ELF' ]; }
 
 unowned_elfs() {
+    # The `if` keeps the loop body's last command at exit 0 even when the
+    # final file is not an ELF (the venv's alphabetically-last file is a
+    # .py). A bare `is_elf && echo` would make the whole while-loop - and so
+    # this function, under `set -e` - exit non-zero and abort the build.
     find /usr/local /usr/bin /usr/sbin /usr/lib /opt -xdev -type f 2>/dev/null \
         | sort | comm -23 - "${OWNED}" \
-        | while read -r f; do is_elf "$f" && echo "$f"; done
+        | while read -r f; do
+              if is_elf "$f"; then echo "$f"; fi
+          done
 }
 
 # the package that ships a library path, trying the /usr-merged spellings
