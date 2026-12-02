@@ -7,10 +7,12 @@ name = "pwnagotchi"
 dynamic = ["version"]
 dependencies = [
     "PyYAML", "dbus-python", "file-read-backwards", "flask", "flask-cors",
-    "flask-wtf", "gpiozero", "inky", "pycryptodome", "python-dateutil",
+    "flask-wtf", "gpiozero", "pycryptodome", "python-dateutil",
     "requests", "rpi-lgpio", "rpi_hardware_pwm", "scapy", "setuptools", "smbus", "smbus2",
-    "spidev", "tomlkit", "toml", "tweepy", "websockets", "pisugar",
+    "spidev", "tomlkit", "toml", "websockets", "pisugar",
     # REMOVED: "numpy", "gast", "shimmy" - were AI training pipeline dependencies only
+    # REMOVED: "inky" (physical e-ink panel driver; web UI renders the face instead),
+    #          "tweepy" (nothing imports it; old tweet-your-handshakes feature)
 ]
 
 requires-python = ">=3.11"
