@@ -72,6 +72,16 @@ enabled = false
 enabled = true
 report = true
 
+[main.plugins.health]
+enabled = true
+show_face = true          # one compact line on the face / web UI image
+position = "0,95"         # x,y of that line
+web_refresh_secs = 10     # /plugins/health auto-refresh
+idle_warn_mins = 30       # warn if no handshake for this long
+disk_warn = 80            # warn when the SD card is this % full
+disk_critical = 95        # critical (and a face warning) at this % full
+# handshakes_dir defaults to bettercap's handshakes path
+
 [main.plugins.logtail]
 enabled = false
 max-lines = 10000
