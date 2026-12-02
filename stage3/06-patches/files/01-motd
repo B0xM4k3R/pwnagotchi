@@ -7,6 +7,8 @@ echo
 echo "    Hi! I'm a pwnagotchi, version $_version, please take good care of me!"
 echo "    Here are some basic things you need to know to raise me properly!"
 echo
+echo "    Over USB I'm always at 10.0.0.2 (ssh pi@10.0.0.2, web UI http://10.0.0.2:8080)"
+echo
 echo "    If you want to change my configuration, use nano /etc/pwnagotchi/config.toml"
 echo
 echo "    All the configuration options can be found in /etc/pwnagotchi/default.toml,"

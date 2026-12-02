@@ -1,0 +1,36 @@
+#!/bin/sh
+# Loads g_ether with a USB serial number and MAC addresses derived from this
+# board's serial. Called by modprobe through /etc/modprobe.d/g_ether.conf;
+# see the comment there for why this is not done at image build time.
+#
+# Uses the same derivation as rpi-usb-gadget's postinst (md5 of the serial
+# plus a suffix, first byte forced locally-administered), so the addresses
+# are stable across reboots and differ per board.
+
+serial=""
+if [ -r /sys/firmware/devicetree/base/serial-number ]; then
+    serial="$(tr -d '\0' < /sys/firmware/devicetree/base/serial-number)"
+fi
+if [ -z "$serial" ]; then
+    serial="$(awk '/^Serial/ {print $3}' /proc/cpuinfo)"
+fi
+if [ -z "$serial" ] && [ -s /etc/machine-id ]; then
+    serial="$(cat /etc/machine-id)"
+fi
+
+# $1 = first byte (02/06/0a/0e: locally administered, unicast), $2 = input
+mac_from_hash() {
+    h="$(printf '%s' "$2" | md5sum | cut -c1-10)"
+    printf '%s:%s' "$1" "$(printf '%s' "$h" | sed 's/../&:/g; s/:$//')"
+}
+
+host_addr="$(mac_from_hash 02 "${serial}-host")"
+dev_addr="$(mac_from_hash 06 "${serial}-dev")"
+
+# --ignore-install stops modprobe from calling this script again.
+# Options given on the modprobe command line ("$@") come last so they win.
+exec /usr/sbin/modprobe --ignore-install g_ether \
+    idVendor=0x2E8A idProduct=0x0013 bcdDevice=0x0100 \
+    'iManufacturer="Raspberry Pi Ltd."' 'iProduct="Raspberry Pi USB Gadget"' \
+    iSerialNumber="$serial" host_addr="$host_addr" dev_addr="$dev_addr" \
+    "$@"

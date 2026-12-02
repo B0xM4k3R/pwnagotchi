@@ -11,13 +11,10 @@ make install
 cd /opt
 rm -r lg.zip lg/
 
-if [ ! -d pwnagotchi ]; then
-    git clone https://github.com/jayofelony/pwnagotchi.git
-    cd pwnagotchi/
-else
-    cd /opt/pwnagotchi/
-    git pull
-fi
+# The source tree was copied in from this checkout by 00-run.sh, so the
+# image contains exactly the code being built - not whatever happened to
+# be on GitHub at build time.
+cd /opt/pwnagotchi/
 if [ -d /opt/.pwn ]; then
     rm -r /opt/.pwn
 fi

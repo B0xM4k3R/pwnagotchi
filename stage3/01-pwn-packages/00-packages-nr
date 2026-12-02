@@ -1,10 +1,12 @@
 aircrack-ng
+avahi-daemon
 binutils-gold
 bluez
 bluez-tools
 build-essential
 curl
 dkms
+dnsmasq-base
 dphys-swapfile
 g++
 git

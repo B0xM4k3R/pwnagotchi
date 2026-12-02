@@ -13,7 +13,13 @@
 # pip install alone would leave them at the old version.
 
 REPO_DIR="/opt/pwnagotchi"
-REPO_URL="https://github.com/jayofelony/pwnagotchi.git"
+# Which GitHub repo this unit updates itself from. This is the fork's own
+# repo, not upstream: an upstream release would reinstall upstream's code
+# and copy upstream's system files over the fork's (see sync_file below).
+# Until this repo publishes a release, the update check finds nothing and
+# exits without changing anything.
+UPDATE_REPO="B0xM4k3R/pwnagotchi"
+REPO_URL="https://github.com/${UPDATE_REPO}.git"
 
 if ! wget -q --spider https://github.com; then
   echo "no internet access, skipping update check"
@@ -28,7 +34,7 @@ fi
 # actual release for in-progress work) and only clone/pull when an update
 # to that release is actually needed.
 current_version=$(pwnagotchi --version 2>/dev/null)
-latest_tag=$(wget -qO- "https://api.github.com/repos/jayofelony/pwnagotchi/releases/latest" | sed -n 's/.*"tag_name": *"\(v[^"]*\)".*/\1/p')
+latest_tag=$(wget -qO- "https://api.github.com/repos/${UPDATE_REPO}/releases/latest" | sed -n 's/.*"tag_name": *"\(v[^"]*\)".*/\1/p')
 
 if [ -z "$latest_tag" ]; then
   echo "could not determine latest pwnagotchi release, skipping update check"
@@ -107,6 +113,10 @@ sync_file "auto-update.service" "/etc/systemd/system/auto-update.service" 644
 sync_file "auto-update.timer" "/etc/systemd/system/auto-update.timer" 644
 sync_file "brcmfmac-watchdog.service" "/etc/systemd/system/brcmfmac-watchdog.service" 644
 sync_file "profile" "/etc/profile" 644
+sync_file "g_ether-load" "/usr/sbin/g_ether-load" 755
+sync_file "g_ether-modprobe.conf" "/etc/modprobe.d/g_ether.conf" 644
+sync_file "90-usb0-nm-managed.rules" "/etc/udev/rules.d/90-usb0-nm-managed.rules" 644
+sync_file "usb0-pwnagotchi.nmconnection" "/etc/NetworkManager/system-connections/usb0-pwnagotchi.nmconnection" 600
 
 if [ "$reload_units" -eq 1 ]; then
   systemctl daemon-reload

@@ -40,6 +40,18 @@ install -v -m 755 files/01-motd "${ROOTFS_DIR}/etc/update-motd.d/01-motd"
 
 install -v -m 755 files/user-data "${ROOTFS_DIR}/boot/firmware/user-data"
 
+# USB gadget networking: the Pi is always 10.0.0.2 over USB, and each board
+# gets its own USB MAC addresses. See the comments in each file.
+echo -e "\e[32m### Installing USB gadget networking ###\e[0m"
+install -v -D -m 600 files/usb0-pwnagotchi.nmconnection "${ROOTFS_DIR}/etc/NetworkManager/system-connections/usb0-pwnagotchi.nmconnection"
+install -v -D -m 644 files/90-usb0-nm-managed.rules "${ROOTFS_DIR}/etc/udev/rules.d/90-usb0-nm-managed.rules"
+install -v -m 644 files/g_ether-modprobe.conf "${ROOTFS_DIR}/etc/modprobe.d/g_ether.conf"
+install -v -m 755 files/g_ether-load "${ROOTFS_DIR}/usr/sbin/g_ether-load"
+# load the gadget from the very first boot; this used to be left to
+# cloud-init running `rpi-usb-gadget on`, which needs a reboot to take effect
+install -v -d "${ROOTFS_DIR}/etc/modules-load.d"
+echo "g_ether" > "${ROOTFS_DIR}/etc/modules-load.d/usb-gadget.conf"
+
 # Remove unnecessary files, if they exist
 echo -e "\e[32m### Removing unnecessary files ###\e[0m"
 if [ -f "${ROOTFS_DIR}/etc/motd" ]; then

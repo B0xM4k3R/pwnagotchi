@@ -4,9 +4,6 @@
 hostname: pwnagotchi
 manage_etc_hosts: true
 
-runcmd:
-  - nmcli dev set usb0 managed yes
-
 keyboard:
     layout: us
 
@@ -30,7 +27,8 @@ users:
 
 # Raspberry Pi–specific options (provided by the cc_raspberry_pi module)
 rpi:
-    enable_usb_gadget: true # Enable USB gadget mode
+    # USB gadget mode is set up in the image itself (fixed IP 10.0.0.2),
+    # so enable_usb_gadget is deliberately not used here.
     interfaces:
         spi: true               # Enable SPI interface
         i2c: true               # Enable I2C interface

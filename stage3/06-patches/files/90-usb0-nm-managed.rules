@@ -1,0 +1,5 @@
+# Have NetworkManager manage the USB gadget interface on every boot, so the
+# usb0-pwnagotchi profile (fixed 10.0.0.2) can come up. This used to be a
+# one-off `nmcli dev set usb0 managed yes` in cloud-init's runcmd, which
+# only runs on the very first boot and does not persist.
+ACTION=="add|change", SUBSYSTEM=="net", KERNEL=="usb0", ENV{NM_UNMANAGED}="0"

@@ -1,0 +1,31 @@
+# Fixed address for the USB gadget link: the Pi is always 10.0.0.2.
+#
+# method=shared makes NetworkManager run a small DHCP server on usb0, so
+# the computer the Pi is plugged into gets an address on its own - nothing
+# to configure on Windows, macOS or Linux, just `ssh pi@10.0.0.2`.
+#
+# This replaces rpi-usb-gadget's ICS watcher, which flipped usb0 between a
+# shared profile (10.12.194.1) and a DHCP client profile depending on what
+# the host was doing, so the Pi's address moved around and dropped open SSH
+# sessions. That watcher is masked in 06-patches/01-run-chroot.sh.
+#
+# Generated with `nmcli --offline connection add ...`, so the syntax is
+# exactly what NetworkManager itself writes.
+[connection]
+id=usb0-pwnagotchi
+uuid=21d20d4f-137d-4341-bd74-c3bc510d0c39
+type=ethernet
+autoconnect-priority=200
+interface-name=usb0
+
+[ethernet]
+
+[ipv4]
+address1=10.0.0.2/24
+method=shared
+
+[ipv6]
+addr-gen-mode=default
+method=link-local
+
+[proxy]

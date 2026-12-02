@@ -65,5 +65,7 @@ dtparam=i2c1=on
 dtparam=i2c_arm=on
 dtparam=spi=on
 gpu_mem=1
-dtoverlay=dwc2
+# USB gadget (peripheral) mode, so the Pi shows up as a network adapter.
+# rpi-usb-gadget used to append this at first boot via cloud-init.
+dtoverlay=dwc2,dr_mode=peripheral
 enable_uart=1
