@@ -37,8 +37,11 @@ log() { echo -e "\e[32m=== $* ===\e[0m"; }
 
 # installed packages whose names match the given glob(s)
 installed_matching() {
+    # "ii" = installed, "hi" = held and installed. A held package is still
+    # installed, so match both; keying on "ii" alone would silently skip a
+    # held package the caller meant to act on (see the to_purge filter below).
     dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' "$@" 2>/dev/null \
-        | awk '$1 == "ii" {print $2}'
+        | awk '$1 == "ii" || $1 == "hi" {print $2}'
 }
 
 size_mb() { du -sxm / 2>/dev/null | cut -f1; }
@@ -192,7 +195,14 @@ BUILD_ONLY_PACKAGES="${BUILD_ONLY_PACKAGES} $(installed_matching 'linux-headers-
 
 to_purge=""
 for pkg in ${BUILD_ONLY_PACKAGES}; do
-    if [ "$(dpkg-query -W -f='${Status}' "${pkg}" 2>/dev/null)" = "install ok installed" ]; then
+    # Match the install-status field alone, not the full `${Status}` triplet:
+    # libpcap-dev and libpcap0.8-dev are held by 06-patches, so their desired
+    # state is `hold`, not `install`, and a `= "install ok installed"` test
+    # silently dropped them from to_purge. apt then kept the held -dev packages
+    # while purging their libc6-dev/libdbus-1-dev deps and aborted. `installed`
+    # covers both the `install` and `hold` desired states; config-files and
+    # not-installed packages still fall through.
+    if [ "$(dpkg-query -W -f='${db:Status-Status}' "${pkg}" 2>/dev/null)" = "installed" ]; then
         to_purge="${to_purge} ${pkg}"
     fi
 done
