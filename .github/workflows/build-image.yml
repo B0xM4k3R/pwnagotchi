@@ -59,7 +59,7 @@ jobs:
             quilt parted coreutils qemu-user-binfmt debootstrap zerofree zip \
             dosfstools e2fsprogs libcap2-bin libarchive-tools grep rsync \
             xz-utils curl xxd file git kmod bc gpg pigz arch-test \
-            debhelper dkms dpkg-dev
+            debhelper dh-sequence-dkms dkms dpkg-dev
 
       - name: Build the nexmon DKMS package
         run: make nexmon-dkms
