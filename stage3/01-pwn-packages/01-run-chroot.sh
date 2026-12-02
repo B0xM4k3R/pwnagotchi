@@ -65,8 +65,7 @@ echo -e "\e[32m### Installing mitigation rpi-usb-gadget for linux ###\e[0m"
 dpkg -i /home/pi/rpi-usb-gadget_1.0.7_arm64.deb
 rm /home/pi/rpi-usb-gadget_1.0.7_arm64.deb
 
-echo -e "\e[32m### Installing rust ###\e[0m"
-curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh -s -- -y
-export PATH="/root/.cargo/bin:$PATH"
-source /root/.profile
-source /root/.cargo/env
+# No Rust toolchain: nothing pwnagotchi installs needs one. Every Python
+# dependency without a prebuilt wheel (dbus-python, smbus, spidev, lgpio)
+# is plain C. rustup's default profile left ~1GB+ in /root that shipped in
+# every image.

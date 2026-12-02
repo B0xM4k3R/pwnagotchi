@@ -1,0 +1,101 @@
+# Builds the 64-bit pwnagotchi image (Pi Zero 2 W, Pi 3/4/5) on GitHub's
+# ARM64 runners. They are the same architecture as the Pi, so pi-gen runs
+# natively instead of under qemu emulation, which is what makes this
+# practical in CI. The finished .img.xz is attached to the run as an
+# artifact: open the run in the Actions tab and download it at the bottom.
+#
+# This does the same thing as `make 64bit`, except that it builds the
+# pi-gen commit pinned by the submodule instead of `git pull`ing its branch.
+
+name: Build image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [noai, slim-image]
+    paths-ignore:
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/*.yml'
+      - '.idea/**'
+
+# a newer push makes an in-progress build of the same branch pointless
+concurrency:
+  group: build-image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-64bit:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out the repository and its submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Free disk space
+        # pi-gen keeps a full root filesystem per stage, so it needs well
+        # over 10GB. Drop the preinstalled toolchains this job never uses.
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+                      /opt/hostedtoolcache /usr/local/share/boost /usr/local/.ghcup
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          df -h /
+
+      - name: Install build dependencies
+        # pi-gen's depends file, plus what `make nexmon-dkms` needs.
+        # qemu-user-binfmt only satisfies pi-gen's dependency check (it
+        # looks for qemu-arm); on this ARM64 runner nothing is emulated.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            quilt parted coreutils qemu-user-binfmt debootstrap zerofree zip \
+            dosfstools e2fsprogs libcap2-bin libarchive-tools grep rsync \
+            xz-utils curl xxd file git kmod bc gpg pigz arch-test \
+            debhelper dkms dpkg-dev
+
+      - name: Build the nexmon DKMS package
+        run: make nexmon-dkms
+
+      - name: Build the image
+        run: |
+          sed -e "s|^WORK_DIR=.*|WORK_DIR=\"${RUNNER_TEMP}/work-64bit\"|" \
+              -e "s|^DEPLOY_DIR=.*|DEPLOY_DIR=\"${RUNNER_TEMP}/deploy\"|" \
+              config-64bit > config-ci
+          cat config-ci
+          sudo ./pi-gen-64bit/build.sh -c config-ci
+
+      - name: Show results
+        if: always()
+        run: |
+          df -h /
+          ls -la "${RUNNER_TEMP}/deploy" || true
+          # 08-slim prints the root filesystem size before and after; it is
+          # also in the "Build the image" step output above
+          sudo grep -h "Root filesystem:" "${RUNNER_TEMP}/work-64bit/build.log" 2>/dev/null || true
+          sudo cp "${RUNNER_TEMP}/work-64bit/build.log" "${RUNNER_TEMP}/build.log" 2>/dev/null || true
+          sudo chmod 644 "${RUNNER_TEMP}/build.log" 2>/dev/null || true
+
+      - name: Upload the image
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwnagotchi-64bit-run${{ github.run_number }}-${{ github.sha }}
+          path: ${{ runner.temp }}/deploy/*.img.xz
+          # already xz-compressed; zipping it again only costs time
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.sha }}
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
