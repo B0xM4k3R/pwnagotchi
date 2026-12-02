@@ -1,4 +1,5 @@
-# Builds the 64-bit pwnagotchi image (Pi Zero 2 W, Pi 3/4/5) on GitHub's
+# Builds the 64-bit pwnagotchi image for the Pi Zero 2 W (see ZERO2W_ONLY in
+# stage3/08-slim; with it off the image boots any 64-bit Pi) on GitHub's
 # ARM64 runners. They are the same architecture as the Pi, so pi-gen runs
 # natively instead of under qemu emulation, which is what makes this
 # practical in CI. The finished .img.xz is attached to the run as an
@@ -28,7 +29,7 @@ permissions:
   contents: read
 
 jobs:
-  build-64bit:
+  build-zero2w:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 360
 
@@ -65,7 +66,8 @@ jobs:
 
       - name: Build the image
         run: |
-          sed -e "s|^WORK_DIR=.*|WORK_DIR=\"${RUNNER_TEMP}/work-64bit\"|" \
+          sed -e "s|^IMG_NAME=.*|IMG_NAME=\"pwnagotchi-zero2w\"|" \
+              -e "s|^WORK_DIR=.*|WORK_DIR=\"${RUNNER_TEMP}/work-64bit\"|" \
               -e "s|^DEPLOY_DIR=.*|DEPLOY_DIR=\"${RUNNER_TEMP}/deploy\"|" \
               config-64bit > config-ci
           cat config-ci
@@ -85,7 +87,7 @@ jobs:
       - name: Upload the image
         uses: actions/upload-artifact@v4
         with:
-          name: pwnagotchi-64bit-run${{ github.run_number }}-${{ github.sha }}
+          name: pwnagotchi-zero2w-run${{ github.run_number }}-${{ github.sha }}
           path: ${{ runner.temp }}/deploy/*.img.xz
           # already xz-compressed; zipping it again only costs time
           compression-level: 0

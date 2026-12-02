@@ -10,6 +10,7 @@
 # build itself is unchanged; only what ships is.
 #
 # Order matters:
+#   0. (ZERO2W_ONLY) drop the Pi 5 kernel and USB Wi-Fi adapter firmware
 #   1. record which runtime libraries the from-source binaries link to, so
 #      autoremove cannot take them (nothing in apt knows they are needed)
 #   2. set the nexmon brcmfmac.ko aside - removing DKMS deletes the modules
@@ -24,6 +25,14 @@
 # sort and comm must agree on ordering
 export LC_ALL=C
 
+# This fork targets the Pi Zero 2 W only. 1 removes what that board can
+# never use: the Pi 5 (bcm2712) kernel, its modules and boot files, and
+# firmware for USB Wi-Fi adapters (the Zero 2 W's one USB data port is the
+# SSH link). The nexmon firmware builds for other Broadcom chips stay - they
+# are tiny, and Zero 2 W board revisions have not all used the same chip.
+# Set to 0 for an image that boots on every 64-bit Pi, like upstream.
+ZERO2W_ONLY=1
+
 log() { echo -e "\e[32m=== $* ===\e[0m"; }
 
 # installed packages whose names match the given glob(s)
@@ -34,6 +43,43 @@ installed_matching() {
 
 size_mb() { du -sxm / 2>/dev/null | cut -f1; }
 SIZE_BEFORE="$(size_mb)"
+
+# purge_exactly PKG...: purge these packages, but fail instead if apt would
+# also have to remove anything else to do it (a reverse dependency we did
+# not expect - better a failed build than a quietly gutted image).
+purge_exactly() {
+    local want extra
+    want="$(printf '%s\n' "$@" | sort -u)"
+    extra="$(apt-get -s purge --allow-change-held-packages "$@" 2>/dev/null \
+        | awk '/^Purg / {print $2}' | sort -u | comm -13 <(echo "${want}") -)"
+    if [ -n "${extra}" ]; then
+        echo "purging $* would also remove:" ${extra} >&2
+        exit 1
+    fi
+    apt-get purge -y --allow-change-held-packages "$@"
+}
+
+# ---------------------------------------------------------------------------
+# 0. Zero 2 W only
+# ---------------------------------------------------------------------------
+
+if [ "${ZERO2W_ONLY}" = "1" ]; then
+    log "Removing what a Pi Zero 2 W never uses"
+    # shellcheck disable=SC2046
+    purge_exactly $(installed_matching 'linux-image-*2712*' 'linux-headers-*2712*' \
+        firmware-atheros firmware-libertas firmware-realtek firmware-mediatek \
+        firmware-misc-nonfree)
+    # boot files the raspi-firmware hooks may leave on the FAT partition
+    rm -fv /boot/firmware/kernel_2712.img /boot/firmware/initramfs_2712 \
+           /boot/firmware/bcm2712*.dtb
+    # module dirs DKMS or depmod left behind for the removed kernel; later
+    # steps treat every /lib/modules/* as a kernel that must have the driver
+    rm -rf /lib/modules/*2712*
+    if ! installed_matching 'linux-image-*-rpi-v8' | grep -q .; then
+        echo "no rpi-v8 kernel left - the Zero 2 W would not boot" >&2
+        exit 1
+    fi
+fi
 
 # ---------------------------------------------------------------------------
 # 1. Keep the runtime libraries our own binaries need
