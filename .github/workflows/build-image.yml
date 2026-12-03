@@ -120,6 +120,24 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      - name: Upload the package manifest
+        # pi-gen's export-image writes a .info file next to the image holding
+        # the firmware/kernel git refs and a full `dpkg -l` of everything in
+        # the rootfs. Publishing it as its own small artifact lets you see
+        # exactly what shipped in a given image and diff two builds, without
+        # downloading the whole .img.xz. (.sbom.xz / .bmap are matched too in
+        # case syft/bmaptool are ever added; they are not produced today.)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwnagotchi-zero2w-manifest-run${{ github.run_number }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/deploy/*.info
+            ${{ runner.temp }}/deploy/*.sbom.xz
+            ${{ runner.temp }}/deploy/*.bmap
+          if-no-files-found: ignore
+          retention-days: 30
+
       - name: Upload the build log
         if: always()
         uses: actions/upload-artifact@v4
