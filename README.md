@@ -60,9 +60,15 @@ single-device build, so trigger it by hand:
 4. Boot the Pi, connect its **inner** micro-USB (data) port to your computer, put
    `10.0.0.1/24` on the gadget interface, and `ssh pi@10.0.0.2`
    (user `pi`, default password `raspberry` — change it).
+5. **On your computer** (once), enable automatic internet-sharing so the Pi can
+   upload to wpa-sec: `sudo tools/install-auto-share.sh`. After this, plugging the
+   Pi in brings its internet up on its own and unplugging stops it — zero clicks,
+   and the Pi's Wi-Fi radio stays free for capture. (For a one-off instead, run
+   `sudo tools/share-internet-to-pi.sh` while the Pi is plugged in.)
 
 Default config lives in `/etc/pwnagotchi/`; per-unit overrides go in
-`/etc/pwnagotchi/conf.d/*.toml`.
+`/etc/pwnagotchi/conf.d/*.toml`. To actually upload, enable the `wpa-sec` plugin
+and add your own API key on the unit (it's never baked into the image).
 
 ---
 
