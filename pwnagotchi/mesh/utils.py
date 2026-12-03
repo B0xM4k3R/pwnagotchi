@@ -34,6 +34,12 @@ class AsyncAdvertiser(object):
         return self._keypair.fingerprint
 
     def _update_advertisement(self, s):
+        # Private fork: with advertising off the pwngrid daemon is masked, so
+        # there's nothing to push mesh data to. _fetch_stats calls this every
+        # epoch and catches the resulting connection error, but that would spam
+        # the log with a stack trace per epoch during AUTO capture - skip it.
+        if not self._config['personality']['advertise']:
+            return
         self._advertisement['pwnd_run'] = len(self._handshakes)
         self._advertisement['pwnd_tot'] = utils.total_unique_handshakes(self._config['bettercap']['handshakes'])
         self._advertisement['uptime'] = pwnagotchi.uptime()
