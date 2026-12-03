@@ -22,19 +22,6 @@
 #   6. verify: every binary still resolves its libraries, the driver is in
 #      place for every kernel, and the main tools actually run
 
-# TEMPORARILY DISABLED for hardware diagnosis (see below).
-# This stage is new to slim-image and ran on real hardware for the first time
-# in the run19 build. On that image the Pi boots and the USB gadget enumerates,
-# but usb0 never comes up and SSH/web are unreachable - the classic signature of
-# a runtime package removed by the `apt-get autoremove --purge` at the end of
-# this stage (step 1 only protects libraries that COMPILED binaries link to, not
-# NetworkManager helpers or the boot/init path). The previously-working unit was
-# an earlier flash we hot-patched live and never went through this purge.
-# Skipping the whole stage yields a larger but functional image to confirm the
-# baseline; once confirmed, re-enable and protect the specific package(s).
-echo -e "\e[33m### 08-slim SKIPPED (diagnostic build - slimming disabled) ###\e[0m"
-exit 0
-
 # sort and comm must agree on ordering
 export LC_ALL=C
 
@@ -226,6 +213,32 @@ echo "${to_purge}"
 # below, which is what it was protecting
 # shellcheck disable=SC2086
 apt-get purge -y --allow-change-held-packages ${to_purge}
+
+# Protect orphaned RUNTIME shared libraries before autoremove.
+#
+# Step 1 above only keeps libraries that the from-source BINARIES link to. apt,
+# after purging the -dev packages, then sees their runtime .so dependencies as
+# orphans and `autoremove --purge` takes them - but some are still needed at
+# runtime by things apt can't see: NetworkManager, udev helpers, the python
+# runtime and boot scripts dlopen or indirectly use them. In the run19 image a
+# blanket autoremove stripped a batch of these (libdbus-glib-1-2,
+# libgirepository-2.0-0, libpython3.13, libpcre2-*, libunbound8,
+# libnetfilter-queue1, ...), and the booted Pi could no longer bring up usb0:
+# the USB gadget enumerated but got no IP, so SSH and the web UI were
+# unreachable. The build-time verify never caught it because every from-source
+# binary still resolved its own libraries.
+#
+# Rather than chase the single culprit, keep the whole class: simulate the
+# autoremove, and mark manual every plain runtime library it would drop (lib*,
+# excluding -dev/-dbg). The compiler toolchain, kernel headers and -dev packages
+# (the ~1.7 GB that matters) still go; only small runtime .so packages stay.
+protect_libs="$(apt-get -s autoremove --purge 2>/dev/null \
+    | awk '/^Remv / {print $2}' | grep -E '^lib' | grep -vE '\-(dev|dbg)$' || true)"
+if [ -n "${protect_libs}" ]; then
+    echo "keeping orphaned runtime libraries:" ${protect_libs}
+    # shellcheck disable=SC2086
+    apt-mark manual ${protect_libs} >/dev/null
+fi
 apt-get autoremove --purge -y
 
 # keep libpcap pinned, as 06-patches intended, now via the runtime package

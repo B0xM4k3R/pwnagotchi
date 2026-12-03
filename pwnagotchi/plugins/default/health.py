@@ -259,8 +259,11 @@ class Health(plugins.Plugin):
         except Exception:
             pos = (0, 95)
         try:
+            # label=None: the value already self-labels ('hs ...' / 'SD ...'),
+            # so a separate 'health' label was both redundant and too wide for
+            # the value's x-offset, which collided into "healthhs 7s".
             ui.add_element('health', LabeledValue(
-                color=BLACK, label='health', value='…',
+                color=BLACK, label=None, value='hs …',
                 position=pos,
                 label_font=fonts.Bold, text_font=fonts.Small))
         except Exception as e:

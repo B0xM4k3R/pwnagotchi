@@ -67,8 +67,41 @@ single-device build, so trigger it by hand:
    `sudo tools/share-internet-to-pi.sh` while the Pi is plugged in.)
 
 Default config lives in `/etc/pwnagotchi/`; per-unit overrides go in
-`/etc/pwnagotchi/conf.d/*.toml`. To actually upload, enable the `wpa-sec` plugin
-and add your own API key on the unit (it's never baked into the image).
+`/etc/pwnagotchi/conf.d/*.toml`.
+
+### Add your wpa-sec API key (per unit)
+
+The key is **never baked into the shared image** — you add it on each unit once:
+
+1. Log in at [wpa-sec.stanev.org](https://wpa-sec.stanev.org) and copy your **key**
+   (shown on the site once you're signed in).
+2. SSH to the unit (`ssh pi@10.0.0.2`) and edit `/etc/pwnagotchi/config.toml`:
+   ```toml
+   main.plugins.wpa-sec.enabled = true
+   main.plugins.wpa-sec.api_key = "PASTE_YOUR_KEY_HERE"
+   main.plugins.wpa-sec.download_results = true   # also pull back cracked passwords
+   ```
+3. Restart so the plugin picks it up:
+   ```bash
+   sudo systemctl restart pwnagotchi
+   ```
+
+Uploads then happen automatically whenever the Pi has internet; you can also force
+one from the plugin page (`http://10.0.0.2:8080/plugins/wpa-sec` → **Upload now**).
+The same page has a **Captured networks** table showing each handshake's status
+(pending / uploaded / invalid / cracked) and any recovered passwords.
+
+### After reflashing a unit — clear the stale SSH host key
+
+A freshly flashed card generates **new** SSH host keys, so your computer will refuse
+to connect with `REMOTE HOST IDENTIFICATION HAS CHANGED` (it remembers the old
+unit's fingerprint for `10.0.0.2`). Clear the old entry, then reconnect:
+
+```bash
+ssh-keygen -R 10.0.0.2
+```
+
+The next `ssh pi@10.0.0.2` will prompt to accept the new fingerprint — that's expected.
 
 ---
 

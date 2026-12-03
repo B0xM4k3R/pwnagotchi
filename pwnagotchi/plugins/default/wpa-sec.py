@@ -50,6 +50,47 @@ INDEX = """
         }
         .wpa-actions form { margin: 0; width: 100%; }
         .wpa-actions .btn { width: 100%; }
+
+        .wpa-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .wpa-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .wpa-table th, .wpa-table td {
+            text-align: left;
+            padding: 0.55rem 0.7rem;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+        .wpa-table th {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+        .wpa-table tr:last-child td { border-bottom: 0; }
+        .wpa-table .bssid { font-family: var(--font-pixel); color: var(--text-muted); }
+        .wpa-table .pwd {
+            font-family: var(--font-pixel);
+            color: var(--accent);
+            user-select: all;
+        }
+        .wpa-table .pwd.none { color: var(--text-muted); opacity: 0.5; }
+        .wpa-badge {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border: 1px solid transparent;
+        }
+        .wpa-badge.cracked  { color: #1a7f37; border-color: #1a7f37; background: rgba(26,127,55,0.12); }
+        .wpa-badge.uploaded { color: #0969da; border-color: #0969da; background: rgba(9,105,218,0.12); }
+        .wpa-badge.pending  { color: #9a6700; border-color: #9a6700; background: rgba(154,103,0,0.12); }
+        .wpa-badge.invalid  { color: #cf222e; border-color: #cf222e; background: rgba(207,34,46,0.12); }
+        .wpa-empty { color: var(--text-muted); text-align: center; padding: 1.5rem 0; }
     </style>
 {% endblock %}
 
@@ -87,6 +128,37 @@ INDEX = """
                 <input type="hidden" name="key" value="{{ api_key }}">
                 <button type="submit" class="btn primary">View my uploads on wpa-sec.net &rarr;</button>
             </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Captured networks ({{ rows|length }})</div>
+        <div class="card-body">
+            {% if rows %}
+            <div class="wpa-table-wrap">
+                <table class="wpa-table">
+                    <thead>
+                        <tr><th>Network</th><th>BSSID</th><th>Status</th><th>Password</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td>{{ row.ssid }}</td>
+                            <td class="bssid">{{ row.bssid }}</td>
+                            <td><span class="wpa-badge {{ row.badge }}">{{ row.status }}</span></td>
+                            {% if row.password %}
+                            <td class="pwd">{{ row.password }}</td>
+                            {% else %}
+                            <td class="pwd none">—</td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="wpa-empty">No handshakes captured yet.</div>
+            {% endif %}
         </div>
     </div>
 
@@ -192,12 +264,58 @@ class WpaSec(plugins.Plugin):
             ''', (filename, self.Status.TOUPLOAD.value, self.Status.INVALID.value))
         db_conn.close()
 
+    def _handshake_dir(self):
+        """The directory bettercap writes handshakes to. on_handshake/-internet
+        get it from the agent's config, but the web page and the backfill have
+        no agent, so fall back to the global config and finally the default."""
+        try:
+            import pwnagotchi
+            d = pwnagotchi.config['bettercap']['handshakes']
+            if d:
+                return d
+        except Exception:
+            pass
+        return '/etc/pwnagotchi/handshakes'
+
+    def _enqueue_untracked(self, handshake_dir=None):
+        """Add any capture file on disk the db has never seen, as TOUPLOAD.
+
+        on_handshake only records handshakes captured while the plugin is
+        loaded - so captures made before the api_key was set, during a reboot,
+        or on a freshly reflashed unit never get tracked and are invisible to
+        the uploader (the device-screen PWND count then disagrees with the web
+        UI). Scanning disk before every upload / page view closes that gap.
+        INSERT OR IGNORE never touches a path already in the db, so files
+        already marked INVALID or SUCCESSFULL are left alone and not re-sent."""
+        import glob
+        if handshake_dir is None:
+            handshake_dir = self._handshake_dir()
+        try:
+            files = glob.glob(os.path.join(handshake_dir, '*.pcap')) \
+                + glob.glob(os.path.join(handshake_dir, '*.pcapng'))
+        except Exception:
+            return
+        if not files:
+            return
+        try:
+            db_conn = sqlite3.connect('/etc/pwnagotchi/.wpa_sec_db')
+            with db_conn:
+                db_conn.executemany(
+                    'INSERT OR IGNORE INTO handshakes (path, status) VALUES (?, ?)',
+                    [(f, self.Status.TOUPLOAD.value) for f in files])
+            db_conn.close()
+        except Exception:
+            logging.exception("WPA_SEC: could not enqueue untracked handshakes")
+
     def _upload_staged(self, display=None):
         """Upload every handshake currently marked TOUPLOAD and record each
         outcome in the db. Shared by on_internet_available (automatic, with a
         display to animate) and the web UI "Upload now" button (manual, no
         display). Returns {'uploaded', 'invalid', 'errors'}. The caller must
         hold self.lock and have self.ready == True."""
+        # Pick up anything captured while the plugin wasn't tracking (pre-key,
+        # across a reboot, after a reflash) so nothing is silently missed.
+        self._enqueue_untracked()
         uploaded = invalid = errors = 0
         db_conn = sqlite3.connect('/etc/pwnagotchi/.wpa_sec_db')
         try:
@@ -380,28 +498,63 @@ class WpaSec(plugins.Plugin):
                 msg = f"{r['uploaded']} uploaded, {r['invalid']} invalid."
             return jsonify({"ok": r['errors'] == 0, "message": msg})
 
-        # Themed page: show upload/cracked stats + a button to open wpa-sec.net.
-        counts = {'toupload': 0, 'uploaded': 0, 'invalid': 0}
-        cracked = 0
+        # Themed page: stats tiles + a per-network table + a button to wpa-sec.net.
+        # Pick up any capture on disk the db never saw, so the table matches the
+        # device-screen PWND count even for pre-key / post-reflash handshakes.
         try:
-            db_conn = sqlite3.connect('/etc/pwnagotchi/.wpa_sec_db')
-            cursor = db_conn.cursor()
-            for label, status in (('toupload', self.Status.TOUPLOAD.value),
-                                  ('uploaded', self.Status.SUCCESSFULL.value),
-                                  ('invalid', self.Status.INVALID.value)):
-                cursor.execute('SELECT COUNT(*) FROM handshakes WHERE status = ?', (status,))
-                counts[label] = cursor.fetchone()[0]
-            cursor.close()
-            db_conn.close()
+            self._enqueue_untracked()
         except Exception:
-            logging.exception("WPA_SEC: could not read stats for web page")
+            logging.exception("WPA_SEC: enqueue-on-view failed")
+
+        # Cracked passwords keyed by bssid (potfile line: bssid:station:ssid:pw).
+        passwords = {}
         try:
             potfile = '/etc/pwnagotchi/handshakes/wpa-sec.cracked.potfile'
             if os.path.exists(potfile):
                 with open(potfile) as f:
-                    cracked = sum(1 for _ in f)
+                    for line in f:
+                        parts = line.rstrip('\n').split(':')
+                        if len(parts) >= 4 and parts[3]:
+                            passwords[parts[0].lower()] = parts[3]
         except Exception:
-            pass
+            logging.exception("WPA_SEC: could not read potfile")
+
+        counts = {'toupload': 0, 'uploaded': 0, 'invalid': 0}
+        rows = []
+        try:
+            db_conn = sqlite3.connect('/etc/pwnagotchi/.wpa_sec_db')
+            cursor = db_conn.cursor()
+            cursor.execute('SELECT path, status FROM handshakes')
+            for path, status in cursor.fetchall():
+                ssid, bssid = self._parse_handshake_name(path)
+                password = passwords.get(bssid.lower()) if bssid else None
+                # Tiles count by db status (independent of whether it's cracked).
+                if status == self.Status.SUCCESSFULL.value:
+                    counts['uploaded'] += 1
+                elif status == self.Status.INVALID.value:
+                    counts['invalid'] += 1
+                else:
+                    counts['toupload'] += 1
+                # The table's badge shows "Cracked" when a password is known,
+                # otherwise the db status.
+                if password:
+                    label, badge, order = 'Cracked', 'cracked', 0
+                elif status == self.Status.SUCCESSFULL.value:
+                    label, badge, order = 'Uploaded', 'uploaded', 1
+                elif status == self.Status.INVALID.value:
+                    label, badge, order = 'Invalid', 'invalid', 3
+                else:
+                    label, badge, order = 'Pending', 'pending', 2
+                rows.append({'ssid': ssid or '(hidden)', 'bssid': bssid or '—',
+                             'status': label, 'badge': badge, 'password': password,
+                             '_order': order})
+            cursor.close()
+            db_conn.close()
+        except Exception:
+            logging.exception("WPA_SEC: could not read stats for web page")
+
+        rows.sort(key=lambda r: (r['_order'], r['ssid'].lower()))
+        cracked = sum(1 for r in rows if r['password'])
 
         return render_template_string(
             INDEX,
@@ -409,9 +562,26 @@ class WpaSec(plugins.Plugin):
             uploaded=counts['uploaded'],
             invalid=counts['invalid'],
             cracked=cracked,
+            rows=rows,
             api_url=self.options.get('api_url', ''),
             api_key=self.options.get('api_key', ''),
         )
+
+    @staticmethod
+    def _parse_handshake_name(path):
+        """Pull (ssid, bssid) out of a capture filename. bettercap names them
+        '<alnum-ssid>_<12hex-bssid>.pcap[ng]'; fall back gracefully if a file
+        doesn't match that shape."""
+        base = os.path.basename(path)
+        for ext in ('.pcapng', '.pcap'):
+            if base.endswith(ext):
+                base = base[:-len(ext)]
+                break
+        if '_' in base:
+            ssid, _, bssid = base.rpartition('_')
+            if re.fullmatch(r'[0-9A-Fa-f]{12}', bssid):
+                return ssid, bssid
+        return base, ''
 
     def on_ui_setup(self, ui):
         if 'show_pwd' in self.options and self.options['show_pwd'] and 'download_results' in self.options and self.options['download_results']:
