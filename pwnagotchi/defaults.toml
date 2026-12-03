@@ -8,7 +8,14 @@ mon_max_blind_epochs = 5
 no_restart = false
 # Channel selection strategy (core infrastructure)
 extra_channels = 15  # Number of random unscanned channels to explore per epoch
-# restrict_channels = [1, 6, 11]  # Optional: limit scanning to specific channels
+# The Pi Zero 2 W's nexmon brcmfmac firmware (BCM43430) can only reliably tune
+# the non-overlapping 2.4 GHz channels. Asking it to hop the in-between ones
+# (2,3,4,5,7,8,9,10) makes brcmf_cfg80211_nexmon_set_channel time out (-110),
+# the SDIO bus drop ("bus is down"), and the driver reload itself - so it goes
+# deaf and loses handshakes. Restricting scanning to 1/6/11 (where virtually
+# all 2.4 GHz APs live anyway) keeps the firmware on channels it can actually
+# set, stops the resets, and gives more dwell time on the productive channels.
+restrict_channels = [1, 6, 11]
 whitelist = [
     "EXAMPLE_NETWORK",
     "ANOTHER_EXAMPLE_NETWORK",
