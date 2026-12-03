@@ -28,7 +28,9 @@ install -v -m 644 files/pwnagotchi_completion.sh "${ROOTFS_DIR}/etc/bash_complet
 echo -e "\e[32m### Installing /etc/systemd/system/ files ###\e[0m"
 install -v -m 644 files/bettercap.service "${ROOTFS_DIR}/etc/systemd/system/bettercap.service"
 install -v -m 644 files/pwnagotchi.service "${ROOTFS_DIR}/etc/systemd/system/pwnagotchi.service"
-install -v -m 644 files/pwngrid-peer.service "${ROOTFS_DIR}/etc/systemd/system/pwngrid-peer.service"
+# pwngrid-peer.service is deliberately NOT installed (private fork, no mesh).
+# 01-run-chroot.sh masks the unit name; a real file here would make `systemctl
+# mask` fail ("File ... already exists"), so there must be nothing at that path.
 install -v -m 644 files/auto-update.service "${ROOTFS_DIR}/etc/systemd/system/auto-update.service"
 install -v -m 644 files/auto-update.timer "${ROOTFS_DIR}/etc/systemd/system/auto-update.timer"
 install -v -m 644 files/brcmfmac-watchdog.service "${ROOTFS_DIR}/etc/systemd/system/brcmfmac-watchdog.service"

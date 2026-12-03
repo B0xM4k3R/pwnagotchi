@@ -108,7 +108,9 @@ sync_file "brcmfmac-watchdog.sh" "/usr/bin/brcmfmac-watchdog.sh" 755
 sync_file "01-motd" "/etc/update-motd.d/01-motd" 755
 sync_file "pwnagotchi.service" "/etc/systemd/system/pwnagotchi.service" 644
 sync_file "bettercap.service" "/etc/systemd/system/bettercap.service" 644
-sync_file "pwngrid-peer.service" "/etc/systemd/system/pwngrid-peer.service" 644
+# pwngrid-peer.service intentionally NOT synced: the unit is masked (symlink to
+# /dev/null) on this private fork, and syncing would overwrite that mask with a
+# real unit file and quietly bring the mesh/enrolment daemon back after updates.
 sync_file "auto-update.service" "/etc/systemd/system/auto-update.service" 644
 sync_file "auto-update.timer" "/etc/systemd/system/auto-update.timer" 644
 sync_file "brcmfmac-watchdog.service" "/etc/systemd/system/brcmfmac-watchdog.service" 644
