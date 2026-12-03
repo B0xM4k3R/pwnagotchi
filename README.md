@@ -47,15 +47,16 @@ Trixie), run **headless** (no e-ink/display; monitored over the web UI) and kept
 - `health` plugin: at-a-glance healthy/capturing status, upload confirmation, and
   a low-disk / SD-health guard.
 - **Slimmed image** (see below and `stage3/08-slim`): **~391 MB** to download vs
-  roughly **1.9 GB** for a stock jayofelony 64-bit release — about **80% smaller**.
-  Auto-update is repointed to this fork.
+  **1.29 GB** for the stock jayofelony 64-bit release (`pwnagotchi-64bit-2.9.5.8`)
+  — about **70% smaller**. Auto-update is repointed to this fork.
 - **Fully autonomous** — powered without a data connection, it **boots straight
   into AUTO on its own** and starts capturing. No login, no app, no button.
 
 ## How small, and what the slim build removes
 
-A stock jayofelony 64-bit release is about **1.9 GB** to download; this fork's
-image is **~391 MB** — roughly **80% smaller**. Two things get it there:
+The stock jayofelony 64-bit release (`pwnagotchi-64bit-2.9.5.8.img.xz`) is
+**1.29 GB** to download; this fork's image is **~391 MB** — roughly **70%
+smaller**. Two things get it there:
 
 1. **The fork's own removals** — the pwngrid mesh daemon, the paid-service
    plugins (`ohcapi`, `pwncrack`), and (this being a Zero 2 W build) the Pi-5
