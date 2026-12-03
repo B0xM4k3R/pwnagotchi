@@ -64,6 +64,32 @@ jobs:
       - name: Build the nexmon DKMS package
         run: make nexmon-dkms
 
+      - name: Give the exported image room for pi-gen's apt step
+        # pi-gen sizes the image's root partition from `du --apparent-size`,
+        # which undercounts a file-heavy rootfs: block rounding over the Python
+        # venv's thousands of small files swallows the whole 20% + 200MB margin,
+        # so the partition mounts with almost no free space and export-image's
+        # own `apt-get update` / `dist-upgrade` die with "No space left on
+        # device". Size from real block usage instead and widen the fixed
+        # margin. The extra free space is zerofree'd before compression, so the
+        # distributed .img.xz barely grows. This patches the pinned pi-gen
+        # submodule in place (we can't commit into it); fail loudly if a pi-gen
+        # bump moves these lines so we never silently ship an undersized image.
+        run: |
+          prerun=pi-gen-64bit/export-image/prerun.sh
+          sed -i \
+            -e 's/ --apparent-size//' \
+            -e 's/0\.2 + 200 \* 1024 \* 1024/0.25 + 600 * 1024 * 1024/' \
+            "$prerun"
+          grep -qF 'du -x -s "${EXPORT_ROOTFS_DIR}"' "$prerun"
+          grep -qF '0.25 + 600 * 1024 * 1024' "$prerun"
+          if grep -qF -- '--apparent-size' "$prerun"; then
+            echo "ERROR: export-image margin patch did not apply (pi-gen prerun.sh changed)"
+            exit 1
+          fi
+          echo "Patched export-image sizing:"
+          sed -n '13p;21p' "$prerun"
+
       - name: Build the image
         run: |
           sed -e "s|^IMG_NAME=.*|IMG_NAME=\"pwnagotchi-zero2w\"|" \
