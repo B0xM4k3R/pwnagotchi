@@ -36,8 +36,12 @@ Trixie), run **headless** (no e-ink/display; monitored over the web UI) and kept
   added to its page (`/plugins/wpa-sec`). (Enable the plugin and add your own API
   key on the unit — it is never baked into the shared image.)
 - Internet for uploads is provided by **sharing your computer's connection over
-  the USB link** (`tools/share-internet-to-pi.sh`), so the single Wi-Fi radio
-  stays free for capture. The Pi routes its default via the host (`10.0.0.1`).
+  the USB link**, so the single Wi-Fi radio stays free for capture (the Pi keeps
+  capturing while it uploads). The Pi routes its default via the host (`10.0.0.1`).
+  Run `sudo tools/install-auto-share.sh` **once on your computer** and it becomes
+  automatic: plug the Pi in and its internet turns on, unplug and it stops — zero
+  clicks (a NetworkManager dispatcher drives `tools/share-internet-to-pi.sh`,
+  which you can also run by hand for a one-off).
 
 **Other**
 - `health` plugin: at-a-glance healthy/capturing status, upload confirmation, and

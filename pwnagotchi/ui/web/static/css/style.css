@@ -1642,6 +1642,15 @@ textarea:focus-visible,
     --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.12);
 }
 
+/* The Home page's device render (/ui) is a fixed black-background, white-ink
+   monochrome bitmap - CSS can't recolour a PNG. In light mode that black box
+   clashes with the white page, so invert it: black<->white makes it read as a
+   light e-ink screen (dark ink on white) that matches the theme. Dark mode
+   leaves it untouched, where the black screen blends into the page. */
+:root[data-theme="light"] .ui-image {
+  filter: invert(1) hue-rotate(180deg);
+}
+
 /* Floating light/dark toggle, present on every page (base.html). */
 .theme-toggle {
   position: fixed;
