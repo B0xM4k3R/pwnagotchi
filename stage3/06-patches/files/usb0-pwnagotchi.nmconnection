@@ -1,13 +1,23 @@
 # Fixed address for the USB gadget link: the Pi is always 10.0.0.2.
 #
-# method=shared makes NetworkManager run a small DHCP server on usb0, so
-# the computer the Pi is plugged into gets an address on its own - nothing
-# to configure on Windows, macOS or Linux, just `ssh pi@10.0.0.2`.
+# method=manual (a plain static IP), NOT method=shared. shared would have
+# NetworkManager also run a DHCP server and set up NAT masquerading - and
+# the NAT step shells out to iptables, which the 08-slim stage purges. With
+# iptables gone, NM failed to activate the shared profile and tore the
+# 10.0.0.2 address straight back off, so usb0 came up with a link but no IP
+# and nothing on the host could reach the Pi. A plain static address has
+# none of those dependencies (no dnsmasq, no NAT, no iptables) and comes up
+# every time. Verified on a Pi Zero 2 W.
 #
-# This replaces rpi-usb-gadget's ICS watcher, which flipped usb0 between a
-# shared profile (10.12.194.1) and a DHCP client profile depending on what
-# the host was doing, so the Pi's address moved around and dropped open SSH
-# sessions. That watcher is masked in 06-patches/01-run-chroot.sh.
+# Trade-off: the Pi no longer hands the host an address over DHCP, so the
+# computer you plug into must put a static 10.0.0.1/24 on its USB-gadget
+# interface (set once - NetworkManager/your OS remembers it per device).
+# Then `ssh pi@10.0.0.2`.
+#
+# This also replaces rpi-usb-gadget's ICS watcher, which flipped usb0
+# between a shared profile (10.12.194.1) and a DHCP client profile depending
+# on what the host was doing, so the Pi's address moved around and dropped
+# open SSH sessions. That watcher is masked in 06-patches/01-run-chroot.sh.
 #
 # Generated with `nmcli --offline connection add ...`, so the syntax is
 # exactly what NetworkManager itself writes.
@@ -22,7 +32,7 @@ interface-name=usb0
 
 [ipv4]
 address1=10.0.0.2/24
-method=shared
+method=manual
 
 [ipv6]
 addr-gen-mode=default
