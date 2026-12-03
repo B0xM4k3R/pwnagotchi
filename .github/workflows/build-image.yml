@@ -94,6 +94,24 @@ jobs:
           echo "Patched export-image sizing:"
           sed -n '13p;21p' "$prerun"
 
+      - name: Compress the image with xz --extreme
+        # pi-gen's finalise step already zerofree's the rootfs, then runs
+        # `xz ... -${COMPRESSION_LEVEL}` (we set 9 in config). xz has no env knob
+        # for --extreme, so add it to the deploy command in place for a few extra
+        # percent off the distributed .img.xz at no runtime cost. Same loud-fail
+        # approach as the export-image margin patch above: if a pi-gen bump moves
+        # this line, fail rather than silently ship a larger image.
+        run: |
+          finalise=pi-gen-64bit/export-image/05-finalise/01-run.sh
+          grep -qF 'xz --compress --force --threads 0' "$finalise"
+          sed -i 's/xz --compress --force /xz --compress --extreme --force /' "$finalise"
+          if ! grep -qF 'xz --compress --extreme --force --threads 0' "$finalise"; then
+            echo "ERROR: xz --extreme patch did not apply (pi-gen finalise 01-run.sh changed)"
+            exit 1
+          fi
+          echo "Patched deploy compression:"
+          grep -nF 'xz --compress --extreme' "$finalise"
+
       - name: Build the image
         run: |
           sed -e "s|^IMG_NAME=.*|IMG_NAME=\"pwnagotchi-zero2w\"|" \
