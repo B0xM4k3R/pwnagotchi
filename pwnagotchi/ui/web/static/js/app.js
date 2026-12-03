@@ -374,11 +374,9 @@ const loadFragment = (selector, url, onload) => {
   const KEY = "pwnagotchi-theme";
 
   function currentTheme() {
-    const t = root.getAttribute("data-theme");
-    if (t === "light" || t === "dark") return t;
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
-      ? "light"
-      : "dark";
+    // Dark is the default/brand; light is opt-in via the toggle (OS preference
+    // is intentionally ignored, matching the CSS).
+    return root.getAttribute("data-theme") === "light" ? "light" : "dark";
   }
 
   function render(btn) {
