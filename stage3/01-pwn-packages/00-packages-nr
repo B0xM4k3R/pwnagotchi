@@ -7,6 +7,7 @@ curl
 dkms
 dnsmasq-base
 dphys-swapfile
+fonts-dejavu-core
 g++
 git
 libbluetooth-dev
