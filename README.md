@@ -1,3 +1,69 @@
+# Pwnagotchi — B0xM4k3R fork
+
+A private, slimmed-down fork of [jayofelony/pwnagotchi](https://github.com/jayofelony/pwnagotchi),
+targeted at a **single device — the Raspberry Pi Zero 2 W** (64-bit, Debian
+Trixie), run **headless** (no e-ink/display; monitored over the web UI) and kept
+**off the grid**.
+
+## What's different from upstream
+
+**Target & access**
+- Pi Zero 2 W only, 64-bit, Debian Trixie. No physical display — monitor via the
+  web UI at `http://10.0.0.2:8080`.
+- USB-gadget SSH at a **fixed 10.0.0.2** (`ssh pi@10.0.0.2`). The link is a plain
+  static address (NetworkManager `method=manual`); give your computer's
+  USB-gadget interface a static `10.0.0.1/24` to reach the Pi.
+
+**Private by default — nothing phones home**
+- The pwngrid **mesh/enrolment daemon is removed** (masked): the unit never
+  enrols on or reports to `opwngrid.xyz`, and never advertises itself to nearby
+  units. Each unit still generates its own keypair locally at first boot.
+- The `grid` plugin is disabled and `grid.is_connected()` no longer probes
+  opwngrid — it uses a neutral captive-portal check only to tell whether the Pi
+  has internet.
+- The web UI is trimmed to **Home + Plugins**; the Inbox / New / Profile / Peers
+  (mesh/identity) tabs are gone.
+
+**No paid / third-party cracking services**
+- Removed the `ohcapi` (OnlineHashCrack, paid) and `pwncrack` plugins.
+- Cracking is offloaded to the free, open
+  **[wpa-sec](https://wpa-sec.stanev.org)** ([RealEnder/dwpa](https://github.com/RealEnder/dwpa))
+  distributed project — not run on the Pi (a Pi Zero 2 W is far too slow for WPA).
+
+**wpa-sec uploads**
+- The `wpa-sec` plugin stages captures and auto-uploads them whenever the Pi has
+  internet, then downloads cracked results. A manual **"Upload now"** button was
+  added to its page (`/plugins/wpa-sec`). (Enable the plugin and add your own API
+  key on the unit — it is never baked into the shared image.)
+- Internet for uploads is provided by **sharing your computer's connection over
+  the USB link** (`tools/share-internet-to-pi.sh`), so the single Wi-Fi radio
+  stays free for capture. The Pi routes its default via the host (`10.0.0.1`).
+
+**Other**
+- `health` plugin: at-a-glance healthy/capturing status, upload confirmation, and
+  a low-disk / SD-health guard.
+- Slimmed image (see `stage3/08-slim`); auto-update repointed to this fork.
+
+## Build & flash
+
+The image is built in CI on native ARM64 runners (no qemu). It is a
+single-device build, so trigger it by hand:
+
+1. **Actions → Build image → Run workflow** (branch `slim-image`).
+2. When it finishes, download the `pwnagotchi-zero2w-*` artifact and extract the
+   `.img.xz`.
+3. Flash it (Raspberry Pi Imager, `dd`, or balenaEtcher) to a microSD card.
+4. Boot the Pi, connect its **inner** micro-USB (data) port to your computer, put
+   `10.0.0.1/24` on the gadget interface, and `ssh pi@10.0.0.2`
+   (user `pi`, default password `raspberry` — change it).
+
+Default config lives in `/etc/pwnagotchi/`; per-unit overrides go in
+`/etc/pwnagotchi/conf.d/*.toml`.
+
+---
+
+> Everything below is from the upstream project this fork is based on.
+
 # Pwnagotchi
 This is the main source for all forks:
 - RPiZeroW (32bit) older versions work, no more new releases as it now more a legacy device
