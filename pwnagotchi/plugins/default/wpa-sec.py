@@ -175,7 +175,10 @@ INDEX = """
             btn.textContent = 'Uploading…';
             fetch('/plugins/wpa-sec/upload', {
                 method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                }
             })
             .then(function (r) { return r.json(); })
             .then(function (d) {
