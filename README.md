@@ -46,18 +46,27 @@ Trixie), run **headless** (no e-ink/display; monitored over the web UI) and kept
 **Other**
 - `health` plugin: at-a-glance healthy/capturing status, upload confirmation, and
   a low-disk / SD-health guard.
-- **Slimmed image** (see below and `stage3/08-slim`): the download drops from
-  **~843 MB to ~391 MB** — less than half. Auto-update is repointed to this fork.
+- **Slimmed image** (see below and `stage3/08-slim`): **~391 MB** to download vs
+  roughly **1.9 GB** for a stock jayofelony 64-bit release — about **80% smaller**.
+  Auto-update is repointed to this fork.
 - **Fully autonomous** — powered without a data connection, it **boots straight
   into AUTO on its own** and starts capturing. No login, no app, no button.
 
-## What the slim build removes
+## How small, and what the slim build removes
+
+A stock jayofelony 64-bit release is about **1.9 GB** to download; this fork's
+image is **~391 MB** — roughly **80% smaller**. Two things get it there:
+
+1. **The fork's own removals** — the pwngrid mesh daemon, the paid-service
+   plugins (`ohcapi`, `pwncrack`), and (this being a Zero 2 W build) the Pi-5
+   kernel and USB-Wi-Fi-adapter firmware.
+2. **The `stage3/08-slim` stage** below, which on our CI builds measurably takes
+   the image from **~843 MB → ~391 MB**.
 
 `stage3/08-slim` runs **last**, after everything is compiled, so it strips only
 what was needed to *build* the image — never what it needs to *run*. It measures
-itself in the build log (`Root filesystem: <before> MB -> <after> MB`); the
-compressed image you download goes from **~843 MB → ~391 MB**, and on disk it
-sheds well over a gigabyte of build tooling.
+itself in the build log (`Root filesystem: <before> MB -> <after> MB`), and on
+disk it sheds well over a gigabyte of build tooling.
 
 Removed:
 
