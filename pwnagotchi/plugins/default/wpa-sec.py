@@ -11,7 +11,7 @@ from pwnagotchi import plugins
 from pwnagotchi.ui.components import LabeledValue
 from pwnagotchi.ui.view import BLACK
 import pwnagotchi.ui.fonts as fonts
-from flask import render_template_string
+from flask import render_template_string, jsonify
 
 
 INDEX = """
@@ -68,6 +68,16 @@ INDEX = """
     </div>
 
     <div class="card">
+        <div class="card-header">Upload</div>
+        <div class="card-body">
+            <p>Push the handshakes staged on this unit to wpa-sec now. The Pi must have internet (tethered to a sharing host, or on Wi-Fi) for this to succeed.</p>
+        </div>
+        <div class="card-footer wpa-actions">
+            <button type="button" id="wpa-upload-btn" class="btn primary">Upload now ({{ to_upload }})</button>
+        </div>
+    </div>
+
+    <div class="card">
         <div class="card-header">Your uploads</div>
         <div class="card-body">
             <p>View and manage the handshakes you have uploaded on wpa-sec.net. Your API key is sent to open your personal dashboard.</p>
@@ -81,6 +91,34 @@ INDEX = """
     </div>
 
     <div class="plugin-footer">Built by <a href="https://github.com/dadav" target="_blank" rel="noopener">dadav</a>, edited by <a href="https://github.com/jayofelony" target="_blank" rel="noopener">jayofelony</a> &middot; UI by <a href="https://github.com/wsvdmeer" target="_blank" rel="noopener">wsvdmeer</a></div>
+{% endblock %}
+
+{% block script %}
+    (function () {
+        var btn = document.getElementById('wpa-upload-btn');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            var orig = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Uploading…';
+            fetch('/plugins/wpa-sec/upload', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (typeof showToast === 'function')
+                    showToast(d.message, 4000, d.ok ? 'success' : 'error');
+                setTimeout(function () { location.reload(); }, 1300);
+            })
+            .catch(function () {
+                if (typeof showToast === 'function')
+                    showToast('Upload request failed.', 4000, 'error');
+                btn.disabled = false;
+                btn.textContent = orig;
+            });
+        });
+    })();
 {% endblock %}
 """
 
@@ -154,6 +192,67 @@ class WpaSec(plugins.Plugin):
             ''', (filename, self.Status.TOUPLOAD.value, self.Status.INVALID.value))
         db_conn.close()
 
+    def _upload_staged(self, display=None):
+        """Upload every handshake currently marked TOUPLOAD and record each
+        outcome in the db. Shared by on_internet_available (automatic, with a
+        display to animate) and the web UI "Upload now" button (manual, no
+        display). Returns {'uploaded', 'invalid', 'errors'}. The caller must
+        hold self.lock and have self.ready == True."""
+        uploaded = invalid = errors = 0
+        db_conn = sqlite3.connect('/etc/pwnagotchi/.wpa_sec_db')
+        try:
+            cursor = db_conn.cursor()
+            cursor.execute('SELECT path FROM handshakes WHERE status = ?', (self.Status.TOUPLOAD.value,))
+            handshakes_toupload = set(row[0] for row in cursor.fetchall()) - self.skip_until_reload
+
+            if handshakes_toupload:
+                total = len(handshakes_toupload)
+                logging.info("WPA_SEC: uploading %d new handshakes...", total)
+                for idx, handshake in enumerate(handshakes_toupload):
+                    if display is not None:
+                        display.on_uploading(f"WPA-SEC ({idx + 1}/{total})")
+                    logging.info("WPA_SEC: Uploading %s...", handshake)
+
+                    try:
+                        upload_response = self._upload_to_wpasec(handshake)
+
+                        if upload_response.startswith("hcxpcapngtool"):
+                            logging.info("WPA_SEC: %s successfully uploaded.", handshake)
+                            new_status = self.Status.SUCCESSFULL.value
+                            uploaded += 1
+                        else:
+                            logging.info("WPA_SEC: %s uploaded, but it was invalid.", handshake)
+                            new_status = self.Status.INVALID.value
+                            invalid += 1
+
+                        cursor.execute('''
+                            INSERT INTO handshakes (path, status)
+                            VALUES (?, ?)
+                            ON CONFLICT(path) DO UPDATE SET status = excluded.status
+                        ''', (handshake, new_status))
+                        db_conn.commit()
+
+                    except requests.exceptions.RequestException:
+                        logging.exception("WPA_SEC: RequestException uploading %s, skipping until reload.", handshake)
+                        self.skip_until_reload.add(handshake)
+                        errors += 1
+                    except OSError:
+                        logging.exception("WPA_SEC: OSError uploading %s, deleting from db.", handshake)
+                        cursor.execute('DELETE FROM handshakes WHERE path = ?', (handshake,))
+                        db_conn.commit()
+                        errors += 1
+                    except Exception:
+                        logging.exception("WPA_SEC: Exception uploading %s.", handshake)
+                        errors += 1
+
+                if display is not None:
+                    display.on_normal()
+
+            cursor.close()
+        finally:
+            db_conn.close()
+        return {'uploaded': uploaded, 'invalid': invalid, 'errors': errors}
+
     def on_internet_available(self, agent):
         """
         Called when there's internet connectivity
@@ -165,50 +264,7 @@ class WpaSec(plugins.Plugin):
             display = agent.view()
             
             try:
-                db_conn = sqlite3.connect('/etc/pwnagotchi/.wpa_sec_db')
-                cursor = db_conn.cursor()
-
-                cursor.execute('SELECT path FROM handshakes WHERE status = ?', (self.Status.TOUPLOAD.value,))
-                handshakes_toupload = [row[0] for row in cursor.fetchall()]
-                handshakes_toupload = set(handshakes_toupload) - self.skip_until_reload
-
-                if handshakes_toupload:
-                    logging.info("WPA_SEC: Internet connectivity detected. Uploading new handshakes...")
-                    for idx, handshake in enumerate(handshakes_toupload):
-                        display.on_uploading(f"WPA-SEC ({idx + 1}/{len(handshakes_toupload)})")
-                        logging.info("WPA_SEC: Uploading %s...", handshake)
-
-                        try:
-                            upload_response = self._upload_to_wpasec(handshake)
-                            
-                            if upload_response.startswith("hcxpcapngtool"):
-                                logging.info(f"WPA_SEC: {handshake} successfully uploaded.")
-                                new_status = self.Status.SUCCESSFULL.value
-                            else:
-                                logging.info(f"WPA_SEC: {handshake} uploaded, but it was invalid.")
-                                new_status = self.Status.INVALID.value
-
-                            cursor.execute('''
-                                INSERT INTO handshakes (path, status)
-                                VALUES (?, ?)
-                                ON CONFLICT(path) DO UPDATE SET status = excluded.status
-                            ''', (handshake, new_status))
-                            db_conn.commit()
-                            
-                        except requests.exceptions.RequestException:
-                            logging.exception("WPA_SEC: RequestException uploading %s, skipping until reload.", handshake)
-                            self.skip_until_reload.add(handshake)
-                        except OSError:
-                            logging.exception("WPA_SEC: OSError uploading %s, deleting from db.", handshake)
-                            cursor.execute('DELETE FROM handshakes WHERE path = ?', (handshake,))
-                            db_conn.commit()
-                        except Exception:
-                            logging.exception("WPA_SEC: Exception uploading %s.", handshake)
-
-                    display.on_normal()
-                    
-                cursor.close()
-                db_conn.close()
+                self._upload_staged(display)
             except Exception:
                 logging.exception("WPA_SEC: Exception uploading results.")
 
@@ -304,6 +360,26 @@ class WpaSec(plugins.Plugin):
         logging.info("WPA_SEC: Wrote cracked single files.")
 
     def on_webhook(self, path, request):
+        # Manual "Upload now" trigger: POST /plugins/wpa-sec/upload from the page.
+        if path == "upload" and request.method == "POST":
+            if not self.ready:
+                return jsonify({"ok": False, "message": "wpa-sec is not configured - set your api_key first."})
+            if self.lock.locked():
+                return jsonify({"ok": False, "message": "An upload is already in progress."})
+            with self.lock:
+                try:
+                    r = self._upload_staged()
+                except Exception:
+                    logging.exception("WPA_SEC: manual upload failed.")
+                    return jsonify({"ok": False, "message": "Upload failed - check the logs."})
+            if not any(r.values()):
+                msg = "Nothing staged to upload."
+            elif r['errors']:
+                msg = f"{r['uploaded']} uploaded, {r['invalid']} invalid, {r['errors']} failed (is the Pi online?)."
+            else:
+                msg = f"{r['uploaded']} uploaded, {r['invalid']} invalid."
+            return jsonify({"ok": r['errors'] == 0, "message": msg})
+
         # Themed page: show upload/cracked stats + a button to open wpa-sec.net.
         counts = {'toupload': 0, 'uploaded': 0, 'invalid': 0}
         cracked = 0
