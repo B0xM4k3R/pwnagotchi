@@ -15,7 +15,7 @@ CAT_MAP = {
     'bt-tether': 'Networking', 'grid': 'Networking',
     'gps': 'GPS', 'gps_listener': 'GPS', 'webgpsmap': 'GPS', 'pwndroid': 'GPS',
     'memtemp': 'Display', 'switcher': 'Display',
-    'wpa-sec': 'Attack', 'pwncrack': 'Attack', 'ohcapi': 'Attack',
+    'wpa-sec': 'Attack',
     'wigle': 'Data', 'session-stats': 'Data',
     'webcfg': 'System', 'logtail': 'System', 'auto_backup': 'System',
     'auto-update': 'System', 'fix_services': 'System',

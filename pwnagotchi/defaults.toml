@@ -91,10 +91,6 @@ enabled = false
 scale = "celsius"
 orientation = "horizontal"
 
-[main.plugins.ohcapi]
-enabled = false
-api_key = "sk_your_api_key_here"
-
 [main.plugins.pwndroid]
 enabled = false
 gateway = "" # leave empty unless you need a specific gateway
@@ -109,10 +105,6 @@ lowpower_shutdown = true
 lowpower_shutdown_level = 10 # battery percent at which the device will turn off
 shutdown_delay = 45 # seconds before the PiSugar cuts power, must outlast the shutdown
 max_charge_voltage_protection = false #It will limit the battery voltage to about 80% to extend battery life
-
-[main.plugins.pwncrack]
-enabled = false
-key = ""
 
 [main.plugins.session-stats]
 enabled = false
