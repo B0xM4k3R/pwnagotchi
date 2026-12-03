@@ -363,3 +363,39 @@ const loadFragment = (selector, url, onload) => {
   window.addEventListener("load", done);
   window.addEventListener("pageshow", (e) => { if (e.persisted) done(); });
 })();
+
+// ============================================================
+// Light / dark theme toggle
+// Default follows the OS; an explicit choice is saved in localStorage and wins
+// on every page (applied pre-paint by the inline script in base.html <head>).
+// ============================================================
+(function () {
+  const root = document.documentElement;
+  const KEY = "pwnagotchi-theme";
+
+  function currentTheme() {
+    const t = root.getAttribute("data-theme");
+    if (t === "light" || t === "dark") return t;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+      ? "light"
+      : "dark";
+  }
+
+  function render(btn) {
+    const dark = currentTheme() === "dark";
+    // Show the mode you'll switch TO.
+    btn.textContent = dark ? "☀️" : "🌙"; // ☀️ / 🌙
+    btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    btn.setAttribute("title", dark ? "Switch to light theme" : "Switch to dark theme");
+  }
+
+  const btn = document.getElementById("theme-toggle");
+  if (!btn) return;
+  render(btn);
+  btn.addEventListener("click", () => {
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+    render(btn);
+  });
+})();

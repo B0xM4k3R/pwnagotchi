@@ -15,28 +15,35 @@
 }
 
 :root {
-  /* Colors - Default */
+  /* ===== Dark theme (default / brand) =====
+     Light-theme overrides live at the bottom of this file. The floating
+     #theme-toggle sets data-theme on <html> and persists the choice. */
   --bg-color: #121212;
+  --bg-secondary: #161616;
+  --bg-deep: #0d0d0d;
+  --bg-code: #0a0a0a;
   --card-bg: #1e1e1e;
+  --input-bg: #1a1a1a;
+  --bg-hover: #252525;
+  --border-color: #333;
+  --border-subtle: #2a2a2a;
+  --border-strong: #444;
   --text-main: #e0e0e0;
   --text-bright: #ffffff;
   --text-body: #bfbfbf;
   --text-muted: #888;
   --text-secondary: #9a9a9a;
+  --text-nav: #b0b0b0;
+  --nav-icon: #b0b0b0;
+  --scrollbar-hover: #666;
+  --badge-text: #777;
   --accent: rgb(var(--accent-r), var(--accent-g), var(--accent-b));
   --accent-hover: color-mix(in srgb, var(--accent) 82%, #ffffff);
   --danger: #ff5555;
   --danger-hover: #ff7777;
   --info: #4fc3f7;
-  --border-color: #333;
-  --bg-hover: #252525;
-  --bg-secondary: #161616;
-  
-  /* Fonts */
   --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-pixel: "VT323", monospace;
-  
-  /* Spacing & Effects */
   --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 15px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.1);
@@ -115,7 +122,7 @@ strong, b {
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #444 transparent;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 /* Webkit (Chrome, Safari, Edge) */
@@ -129,12 +136,12 @@ strong, b {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #444;
+  background: var(--border-strong);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #666;
+  background: var(--scrollbar-hover);
 }
 
 /* ============================================
@@ -178,7 +185,7 @@ strong, b {
 
 .page-footer {
   margin-top: auto;
-  background-color: #0d0d0d;
+  background-color: var(--bg-deep);
   padding: 0;
   padding-bottom: env(safe-area-inset-bottom, 0px); /* clear home indicator */
   overflow: hidden;
@@ -189,14 +196,14 @@ strong, b {
   text-align: center;
   margin-bottom: 40px;
   background: linear-gradient(to bottom, rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.05), transparent);
-  border-bottom: 1px solid #2a2a2a;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .page-header h1 {
   font-family: var(--font-pixel);
   font-weight: 400;
   font-size: 3.5rem;
-  color: #fff;
+  color: var(--text-bright);
   margin: 0;
   line-height: 0.9;
   text-transform: uppercase;
@@ -214,8 +221,8 @@ strong, b {
   margin: 0;
   padding: 0;
   gap: 0;
-  background-color: #0d0d0d;
-  border-top: 1px solid #333;
+  background-color: var(--bg-deep);
+  border-top: 1px solid var(--border-color);
 }
 
 .navbar-item {
@@ -231,7 +238,7 @@ strong, b {
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #b0b0b0;
+  color: var(--text-nav);
   font-size: 0.65rem;
   border-bottom: 4px solid transparent;
   transition: var(--transition);
@@ -250,7 +257,7 @@ strong, b {
 }
 
 .navbar-item a:hover {
-  color: #ffffff;
+  color: var(--text-bright);
   background-color: rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.08);
   text-decoration: none;
 }
@@ -282,37 +289,37 @@ strong, b {
 #home .navbar-icon {
   -webkit-mask-image: url("../svg/home.svg");
   mask-image: url("../svg/home.svg");
-  background-color: rgb(176,176,176);
+  background-color: var(--nav-icon);
 }
 
 #inbox .navbar-icon {
   -webkit-mask-image: url("../svg/inbox.svg");
   mask-image: url("../svg/inbox.svg");
-  background-color: rgb(176,176,176);
+  background-color: var(--nav-icon);
 }
 
 #new .navbar-icon {
   -webkit-mask-image: url("../svg/new.svg");
   mask-image: url("../svg/new.svg");
-  background-color: rgb(176,176,176);
+  background-color: var(--nav-icon);
 }
 
 #profile .navbar-icon {
   -webkit-mask-image: url("../svg/profile.svg");
   mask-image: url("../svg/profile.svg");
-  background-color: rgb(176,176,176);
+  background-color: var(--nav-icon);
 }
 
 #peers .navbar-icon {
   -webkit-mask-image: url("../svg/peers.svg");
   mask-image: url("../svg/peers.svg");
-  background-color: rgb(176,176,176);
+  background-color: var(--nav-icon);
 }
 
 #plugins .navbar-icon {
   -webkit-mask-image: url("../svg/plugins.svg");
   mask-image: url("../svg/plugins.svg");
-  background-color: rgb(176,176,176);
+  background-color: var(--nav-icon);
 }
 
 /* Active state - Icons use accent color */
@@ -356,7 +363,7 @@ h1 {
   font-size: 3.5rem;
   font-family: var(--font-pixel);
   letter-spacing: 2px;
-  color: #ffffff;
+  color: var(--text-bright);
   margin: 1.5rem 0 1rem 0;
   line-height: 0.9;
   text-transform: uppercase;
@@ -530,7 +537,7 @@ select {
   font-family: var(--font-main);
   line-height: 1.5;
   color: var(--text-main);
-  background-color: #1a1a1a;
+  background-color: var(--input-bg);
   border: 1px solid var(--border-color);
   border-radius: 6px;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -548,7 +555,7 @@ select:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 15px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.1);
-  background-color: #1e1e1e;
+  background-color: var(--card-bg);
 }
 
 /* Select Box Styling — chevron as background-image (NOT a mask; masking clipped the
@@ -560,7 +567,7 @@ select {
   padding-right: 36px;
   cursor: pointer;
   color: var(--text-main);
-  background-color: #1a1a1a;
+  background-color: var(--input-bg);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
@@ -795,10 +802,10 @@ input[type="reset"]:disabled,
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #333;
+  background-color: var(--border-color);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   border-radius: 2rem;
-  border: 1px solid #4a4a4a;
+  border: 1px solid var(--border-strong);
 }
 
 .slider:before {
@@ -849,7 +856,7 @@ li {
   flex-direction: column;
   gap: 0;
   margin-bottom: 1rem;
-  border: 1px solid #333;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -857,7 +864,7 @@ li {
 .list-item {
   padding: 0.75rem 1rem;
   background-color: var(--card-bg);
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid var(--border-color);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--text-body);
 }
@@ -900,7 +907,7 @@ li {
 
 .card {
   background-color: var(--card-bg);
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--border-subtle);
   border-radius: 16px;
   padding: 16px;
   position: relative;
@@ -972,15 +979,15 @@ li {
    ============================================ */
 
 .badge {
-  background: #2a2a2a;
+  background: var(--border-subtle);
   font-size: 0.65rem;
   padding: 2px 6px;
   border-radius: 4px;
-  color: #777;
+  color: var(--badge-text);
   font-family: var(--font-pixel);
   text-transform: uppercase;
   letter-spacing: 0.3px;
-  border: 1px solid #444;
+  border: 1px solid var(--border-strong);
 }
 
 .badge.version {
@@ -988,9 +995,9 @@ li {
 }
 
 .badge.default {
-  background: #262626;
-  color: #888;
-  border-color: #333;
+  background: var(--border-subtle);
+  color: var(--text-muted);
+  border-color: var(--border-color);
 }
 
 .tooltip {
@@ -1035,7 +1042,7 @@ li {
   bottom: calc(76px + env(safe-area-inset-bottom, 0px)); /* clear the bottom nav on every page */
   left: 50%;
   transform: translateX(-50%) translateY(120px);
-  background-color: #1e1e1e;
+  background-color: var(--card-bg);
   color: var(--text-main);
   padding: 1rem 1.5rem;
   border-radius: 8px;
@@ -1053,15 +1060,15 @@ li {
 }
 
 .toast-error {
-  background-color: color-mix(in srgb, var(--danger) 12%, #1e1e1e);
+  background-color: color-mix(in srgb, var(--danger) 12%, var(--card-bg));
 }
 
 .toast-success {
-  background-color: color-mix(in srgb, var(--accent) 12%, #1e1e1e);
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--card-bg));
 }
 
 .toast-info {
-  background-color: color-mix(in srgb, var(--info) 12%, #1e1e1e);
+  background-color: color-mix(in srgb, var(--info) 12%, var(--card-bg));
 }
 
 /* Top navigation progress bar. */
@@ -1090,7 +1097,7 @@ li {
   border-radius: 10px;
   text-align: center;
   color: var(--text-main);
-  background-color: color-mix(in srgb, var(--danger) 12%, #1e1e1e);
+  background-color: color-mix(in srgb, var(--danger) 12%, var(--card-bg));
   border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
   font-size: 0.95rem;
@@ -1123,18 +1130,18 @@ li {
 
 .alert-error,
 .error {
-  background-color: color-mix(in srgb, var(--danger) 15%, #1e1e1e);
+  background-color: color-mix(in srgb, var(--danger) 15%, var(--card-bg));
   color: #ffb0b0;
 }
 
 .alert-success {
-  background-color: color-mix(in srgb, var(--accent) 15%, #1e1e1e);
+  background-color: color-mix(in srgb, var(--accent) 15%, var(--card-bg));
   color: var(--accent);
   filter: brightness(1.2);
 }
 
 .alert-info {
-  background-color: color-mix(in srgb, var(--info) 15%, #1e1e1e);
+  background-color: color-mix(in srgb, var(--info) 15%, var(--card-bg));
   color: #4fc3f7;
 }
 
@@ -1167,10 +1174,10 @@ img {
 
 pre {
   overflow-x: auto;
-  background-color: #0a0a0a;
+  background-color: var(--bg-code);
   padding: 1rem;
   border-radius: 6px;
-  border: 1px solid #333;
+  border: 1px solid var(--border-color);
   max-width: 100%;
   word-break: break-all;
   white-space: pre-wrap;
@@ -1598,4 +1605,97 @@ textarea:focus-visible,
     color: inherit;
     text-decoration: underline;
   }
+}
+
+
+/* ============================================
+   Light theme
+   Default follows the OS (prefers-color-scheme). The floating #theme-toggle
+   sets data-theme on <html> and persists it; an explicit choice always wins.
+   The accent colour is intentionally shared across both themes (brand).
+   ============================================ */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg-color: #f4f4f5;
+    --bg-secondary: #e9e9ec;
+    --bg-deep: #e6e6e9;
+    --bg-code: #eeeef1;
+    --card-bg: #ffffff;
+    --input-bg: #ffffff;
+    --bg-hover: #ededf0;
+    --border-color: #d7d7dc;
+    --border-subtle: #e6e6ea;
+    --border-strong: #c3c3ca;
+    --text-main: #1f1f23;
+    --text-bright: #0a0a0a;
+    --text-body: #3b3b42;
+    --text-muted: #6a6a73;
+    --text-secondary: #55555d;
+    --text-nav: #55555d;
+    --nav-icon: #55555d;
+    --scrollbar-hover: #a2a2aa;
+    --badge-text: #6a6a73;
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 15px rgba(0, 0, 0, 0.08);
+    --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.12);
+  }
+}
+
+:root[data-theme="light"] {
+    --bg-color: #f4f4f5;
+    --bg-secondary: #e9e9ec;
+    --bg-deep: #e6e6e9;
+    --bg-code: #eeeef1;
+    --card-bg: #ffffff;
+    --input-bg: #ffffff;
+    --bg-hover: #ededf0;
+    --border-color: #d7d7dc;
+    --border-subtle: #e6e6ea;
+    --border-strong: #c3c3ca;
+    --text-main: #1f1f23;
+    --text-bright: #0a0a0a;
+    --text-body: #3b3b42;
+    --text-muted: #6a6a73;
+    --text-secondary: #55555d;
+    --text-nav: #55555d;
+    --nav-icon: #55555d;
+    --scrollbar-hover: #a2a2aa;
+    --badge-text: #6a6a73;
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 15px rgba(0, 0, 0, 0.08);
+    --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+/* Floating light/dark toggle, present on every page (base.html). */
+.theme-toggle {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  z-index: 10001;
+  width: 38px;
+  height: 38px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  line-height: 1;
+  border-radius: 50%;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.theme-toggle:hover {
+  background: var(--card-bg);
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+  transform: none;
 }

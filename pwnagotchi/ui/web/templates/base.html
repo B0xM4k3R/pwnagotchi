@@ -2,6 +2,17 @@
 <html lang="en">
   {% block head %}
   <head>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash. No saved
+      // value => leave unset, so CSS follows the OS (prefers-color-scheme).
+      (function () {
+        try {
+          var t = localStorage.getItem('pwnagotchi-theme');
+          if (t === 'light' || t === 'dark')
+            document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
     {% block meta %}
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -28,6 +39,13 @@
 
   {% endblock %} {% block body %}
   <body>
+    <button
+      id="theme-toggle"
+      type="button"
+      class="theme-toggle"
+      aria-label="Toggle light/dark theme"
+      title="Toggle light/dark theme"
+    ></button>
     <div class="page-container">
       {% if error %}
       <script>
