@@ -22,7 +22,7 @@ def is_connected():
                  'http://cp.cloudflare.com/generate_204'):
         try:
             r = requests.get(host, headers={'user-agent': 'Mozilla/5.0'},
-                             timeout=(5.0, 10.0))
+                             timeout=(3.05, 5.0))
             if r.status_code in (200, 204):
                 return True
         except:

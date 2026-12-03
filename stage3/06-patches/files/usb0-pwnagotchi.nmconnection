@@ -14,6 +14,11 @@
 # interface (set once - NetworkManager/your OS remembers it per device).
 # Then `ssh pi@10.0.0.2`.
 #
+# For internet (wpa-sec uploads etc.) the host can additionally SHARE its
+# connection with the Pi: enable IP forwarding and NAT masquerade from the
+# host's uplink to the gadget interface. tools/share-internet-to-pi.sh does
+# exactly that; the Pi already points its default route at 10.0.0.1 (below).
+#
 # This also replaces rpi-usb-gadget's ICS watcher, which flipped usb0
 # between a shared profile (10.12.194.1) and a DHCP client profile depending
 # on what the host was doing, so the Pi's address moved around and dropped
@@ -32,7 +37,18 @@ interface-name=usb0
 
 [ipv4]
 address1=10.0.0.2/24
+# Default route + DNS via the host (10.0.0.1). When the host shares its internet
+# connection (IP forwarding + NAT masquerade - see tools/share-internet-to-pi.sh)
+# the Pi can reach the internet (e.g. for wpa-sec uploads) with no change on the
+# Pi. When the host is NOT sharing, this route simply goes nowhere and the Pi
+# stays offline; it never touches the static 10.0.0.2 address or SSH, because
+# method=manual activates the static config regardless of whether the gateway is
+# reachable. route-metric is high so any future real uplink (USB Wi-Fi dongle,
+# Bluetooth tether) outranks this fallback.
+gateway=10.0.0.1
+dns=1.1.1.1;8.8.8.8;
 method=manual
+route-metric=200
 
 [ipv6]
 addr-gen-mode=default
