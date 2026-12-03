@@ -46,11 +46,40 @@ Trixie), run **headless** (no e-ink/display; monitored over the web UI) and kept
 **Other**
 - `health` plugin: at-a-glance healthy/capturing status, upload confirmation, and
   a low-disk / SD-health guard.
-- **Slimmed image** (see `stage3/08-slim`): the build toolchain and headers are
-  stripped out, so the image you download is **under 400 MB** (~390 MB) instead of
-  the ~850 MB a stock build produces. Auto-update is repointed to this fork.
+- **Slimmed image** (see below and `stage3/08-slim`): the download drops from
+  **~843 MB to ~391 MB** — less than half. Auto-update is repointed to this fork.
 - **Fully autonomous** — powered without a data connection, it **boots straight
   into AUTO on its own** and starts capturing. No login, no app, no button.
+
+## What the slim build removes
+
+`stage3/08-slim` runs **last**, after everything is compiled, so it strips only
+what was needed to *build* the image — never what it needs to *run*. It measures
+itself in the build log (`Root filesystem: <before> MB -> <after> MB`); the
+compressed image you download goes from **~843 MB → ~391 MB**, and on disk it
+sheds well over a gigabyte of build tooling.
+
+Removed:
+
+| Category | What |
+|---|---|
+| Compiler toolchain | `build-essential` (gcc, g++, binutils, binutils-gold), cpp, make, `pkg-config`, `swig` |
+| All `-dev` headers | python3-dev, libc6-dev, libssl-dev, libpcap(0.8)-dev, libusb-1.0-0-dev, libbluetooth-dev, libcurl4-openssl-dev, libdbus-1/glib-dev, libfl-dev, libfreetype-dev, libjpeg-dev, liblgpio-dev, libnetfilter-queue-dev, zlib1g-dev |
+| DKMS + kernel headers | `dkms`, `brcmfmac-nexmon-dkms`, every `linux-headers-*` / `linux-kbuild-*` (the nexmon driver is saved and reinstalled as a plain module; the kernel is pinned so it never needs rebuilding) |
+| Language toolchains & caches | the Go toolchain (`/usr/local/go`) + its module/build caches; Rust (`.rustup`/`.cargo`) if present |
+| Source checkouts | the bettercap, pwngrid, nexmon and hcxtools build trees |
+| Docs & apt data | all man/info/doc/lintian pages (copyright files kept for licence compliance), apt caches, package lists |
+| Pi-5-only bits | the bcm2712 kernel, its modules and device trees, and USB-Wi-Fi-adapter firmware (atheros/realtek/mediatek/libertas/misc-nonfree) — a Zero 2 W can't use them |
+
+Deliberately **kept**: `git` and `pip`/venv (auto-update and plugin installs
+need them), every runtime shared library the shipped binaries actually link to,
+the python3 runtime modules, PIL (the web-UI renderer uses it), and the nexmon
+firmware for other Broadcom chips (tiny, and board revisions vary). After the
+purge the stage **verifies** every binary still resolves its libraries, the
+driver is installed for every kernel, and bettercap/pwngrid/hcxtools/pwnagotchi
+still run — a failed check fails the build instead of shipping something broken.
+(That verification is why a runtime library stripped by mistake is caught at
+build time rather than on the device.)
 
 ## Build & flash
 
