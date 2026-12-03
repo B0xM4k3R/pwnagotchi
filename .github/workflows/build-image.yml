@@ -12,13 +12,17 @@ name: Build image
 
 on:
   workflow_dispatch:
-  push:
-    branches: [noai, slim-image]
-    paths-ignore:
-      - '**.md'
-      - '.github/ISSUE_TEMPLATE/**'
-      - '.github/*.yml'
-      - '.idea/**'
+  # Auto-build on push is TEMPORARILY DISABLED while iterating on the image, so
+  # that ordinary commits don't each kick off a ~12-minute image build. Trigger
+  # a build by hand from the Actions tab (the "Run workflow" button) when ready.
+  # To restore automatic builds, uncomment the block below.
+  # push:
+  #   branches: [noai, slim-image]
+  #   paths-ignore:
+  #     - '**.md'
+  #     - '.github/ISSUE_TEMPLATE/**'
+  #     - '.github/*.yml'
+  #     - '.idea/**'
 
 # a newer push makes an in-progress build of the same branch pointless
 concurrency:
