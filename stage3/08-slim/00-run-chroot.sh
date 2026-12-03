@@ -22,6 +22,19 @@
 #   6. verify: every binary still resolves its libraries, the driver is in
 #      place for every kernel, and the main tools actually run
 
+# TEMPORARILY DISABLED for hardware diagnosis (see below).
+# This stage is new to slim-image and ran on real hardware for the first time
+# in the run19 build. On that image the Pi boots and the USB gadget enumerates,
+# but usb0 never comes up and SSH/web are unreachable - the classic signature of
+# a runtime package removed by the `apt-get autoremove --purge` at the end of
+# this stage (step 1 only protects libraries that COMPILED binaries link to, not
+# NetworkManager helpers or the boot/init path). The previously-working unit was
+# an earlier flash we hot-patched live and never went through this purge.
+# Skipping the whole stage yields a larger but functional image to confirm the
+# baseline; once confirmed, re-enable and protect the specific package(s).
+echo -e "\e[33m### 08-slim SKIPPED (diagnostic build - slimming disabled) ###\e[0m"
+exit 0
+
 # sort and comm must agree on ordering
 export LC_ALL=C
 
