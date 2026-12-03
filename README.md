@@ -102,9 +102,8 @@ single-device build, so you trigger it by hand.
 > `.img.xz` only exists as a CI artifact on a run you kick off yourself.)
 
 1. **Fork** this repo to your account.
-2. In **your fork**: **Actions → Build image → Run workflow** (branch
-   `slim-image`). First time, GitHub asks you to enable Actions on the fork —
-   click to allow.
+2. In **your fork**: **Actions → Build image → Run workflow** (branch `main`).
+   First time, GitHub asks you to enable Actions on the fork — click to allow.
 3. When it finishes (~12–18 min), download the `pwnagotchi-zero2w-*` artifact
    (~390 MB) and extract the `.img.xz`.
 4. Flash it (Raspberry Pi Imager, `dd`, or balenaEtcher) to a microSD card.

@@ -17,7 +17,7 @@ on:
   # a build by hand from the Actions tab (the "Run workflow" button) when ready.
   # To restore automatic builds, uncomment the block below.
   # push:
-  #   branches: [noai, slim-image]
+  #   branches: [main]
   #   paths-ignore:
   #     - '**.md'
   #     - '.github/ISSUE_TEMPLATE/**'
