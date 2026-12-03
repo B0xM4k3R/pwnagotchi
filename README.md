@@ -46,21 +46,39 @@ Trixie), run **headless** (no e-ink/display; monitored over the web UI) and kept
 **Other**
 - `health` plugin: at-a-glance healthy/capturing status, upload confirmation, and
   a low-disk / SD-health guard.
-- Slimmed image (see `stage3/08-slim`); auto-update repointed to this fork.
+- **Slimmed image** (see `stage3/08-slim`): the build toolchain and headers are
+  stripped out, so the image you download is **under 400 MB** (~390 MB) instead of
+  the ~850 MB a stock build produces. Auto-update is repointed to this fork.
+- **Fully autonomous** — powered without a data connection, it **boots straight
+  into AUTO on its own** and starts capturing. No login, no app, no button.
 
 ## Build & flash
 
 The image is built in CI on native ARM64 runners (no qemu). It is a
-single-device build, so trigger it by hand:
+single-device build, so you trigger it by hand.
 
-1. **Actions → Build image → Run workflow** (branch `slim-image`).
-2. When it finishes, download the `pwnagotchi-zero2w-*` artifact and extract the
-   `.img.xz`.
-3. Flash it (Raspberry Pi Imager, `dd`, or balenaEtcher) to a microSD card.
-4. Boot the Pi, connect its **inner** micro-USB (data) port to your computer, put
-   `10.0.0.1/24` on the gadget interface, and `ssh pi@10.0.0.2`
-   (user `pi`, default password `raspberry` — change it).
-5. **On your computer** (once), enable automatic internet-sharing so the Pi can
+> **You have to fork this repo first.** GitHub only lets people with write access
+> run a workflow, so you can't build from *this* repo — fork it to your own
+> account and run the build there. (There are no prebuilt images published; the
+> `.img.xz` only exists as a CI artifact on a run you kick off yourself.)
+
+1. **Fork** this repo to your account.
+2. In **your fork**: **Actions → Build image → Run workflow** (branch
+   `slim-image`). First time, GitHub asks you to enable Actions on the fork —
+   click to allow.
+3. When it finishes (~12–18 min), download the `pwnagotchi-zero2w-*` artifact
+   (~390 MB) and extract the `.img.xz`.
+4. Flash it (Raspberry Pi Imager, `dd`, or balenaEtcher) to a microSD card.
+5. **First boot takes ~5 minutes** — on the very first boot it expands the
+   filesystem and generates its keys, so give it a few minutes before you expect
+   SSH or the web UI. (Later boots are quick.)
+6. To work on it: connect the Pi's **inner** micro-USB (data) port to your
+   computer, put `10.0.0.1/24` on the gadget interface, and `ssh pi@10.0.0.2`
+   (user `pi`, default password `raspberry` — change it). Plugged into the data
+   port it comes up in **MANU** mode (parked for config); power it from the
+   **outer PWR IN** port or a battery instead and it boots into **AUTO** and
+   captures on its own.
+7. **On your computer** (once), enable automatic internet-sharing so the Pi can
    upload to wpa-sec: `sudo tools/install-auto-share.sh`. After this, plugging the
    Pi in brings its internet up on its own and unplugging stops it — zero clicks,
    and the Pi's Wi-Fi radio stays free for capture. (For a one-off instead, run
