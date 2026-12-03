@@ -35,11 +35,13 @@
           showToast("{{ error }}", 5000, "error");
         });
       </script>
-      {% endif %} {% set navigation = [ ( '/', 'home', 'Home' ), ( '/inbox',
-      'inbox', 'Inbox' ), ( '/inbox/new', 'new', 'New' ), ( '/inbox/profile',
-      'profile', 'Profile' ), ( '/inbox/peers', 'peers', 'Peers' ), (
-      '/plugins', 'plugins', 'Plugins' ), ] %} {% set active_page =
-      active_page|default('inbox') %}
+      {% endif %}
+      {# Private fork: the Inbox / New / Profile / Peers tabs were the pwngrid
+         mesh+opwngrid UI (messaging, identity card, nearby peers). This unit
+         doesn't enrol on the grid, so they're removed - only Home and Plugins
+         remain. Their routes still exist in handler.py but are no longer linked. #}
+      {% set navigation = [ ( '/', 'home', 'Home' ), ( '/plugins', 'plugins', 'Plugins' ), ] %}
+      {% set active_page = active_page|default('home') %}
 
       <div class="page-content">{% block content %} {% endblock %}</div>
 

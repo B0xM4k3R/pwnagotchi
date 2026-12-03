@@ -18,7 +18,7 @@
 # routine channel queries (`iw`/`iwconfig`), so one flaky reply shouldn't
 # be treated as damning - only a cluster of them in a short window
 # indicates the command channel is genuinely stuck. Recovery for this one
-# is a driver reload via a bettercap/pwngrid-peer restart (bettercap's own
+# is a driver reload via a bettercap restart (bettercap's own
 # launcher already calls reload_brcm + recreates wlan0mon on every start),
 # not a reboot - this is the same modprobe -r/modprobe reattach already
 # proven to clear it, just triggered proactively instead of only at the
@@ -93,8 +93,12 @@ handle_bcdc_timeout() {
   last_bcdc_action=$now
   bcdc_timestamps=()
 
-  echo "brcmfmac-watchdog: ${BCDC_TIMEOUT_MIN_COUNT}+ BCDC command timeouts in ${BCDC_TIMEOUT_WINDOW_SECS}s (last: $line), restarting bettercap/pwngrid-peer to reload the driver" >&2
-  systemctl restart bettercap pwngrid-peer
+  echo "brcmfmac-watchdog: ${BCDC_TIMEOUT_MIN_COUNT}+ BCDC command timeouts in ${BCDC_TIMEOUT_WINDOW_SECS}s (last: $line), restarting bettercap to reload the driver" >&2
+  # Private fork: pwngrid-peer is masked, so only bettercap is restarted here.
+  # bettercap owns wlan0mon and its launcher reloads brcmfmac + recreates the
+  # monitor interface on every start, which is what actually clears the stuck
+  # command channel; pwngrid-peer was only ever along for the ride.
+  systemctl restart bettercap
 }
 
 # -n0: only react to new lines from now on, not historical journal entries

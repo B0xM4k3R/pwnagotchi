@@ -1,0 +1,30 @@
+# B0xM4k3R private fork: run the unit standalone, no mesh, no opwngrid.
+#
+# Merged last over defaults.toml + config.toml (pwnagotchi globs conf.d/*.toml
+# and the drop-in wins; see pwnagotchi/utils.py load_config), so these win even
+# though the upstream defaults turn them on.
+#
+#   grid.enabled / grid.report = false
+#       The 'grid' plugin stops reporting pwned networks to opwngrid.xyz.
+#
+#   personality.advertise = false
+#       The agent never calls the local pwngrid API to advertise on the mesh
+#       or poll for nearby peers. This is also what makes disabling
+#       pwngrid-peer.service safe: with advertise left true,
+#       AsyncAdvertiser.start_advertising() calls grid.advertise() UNGUARDED at
+#       startup (pwnagotchi/mesh/utils.py), so with pwngrid-peer down it raises
+#       and crash-loops the agent. With advertise=false it takes the "advertising
+#       is disabled" branch and never touches pwngrid.
+#
+# pwngrid-peer.service is disabled in 06-patches/01-run-chroot.sh (and the
+# brcmfmac watchdog no longer restarts it), so no identity is ever enrolled on
+# opwngrid and nothing is broadcast to nearby units. The unit still generates
+# its own keypair at first boot via pwnagotchi/identity.py (the pwngrid binary,
+# not the daemon), so each flashed unit keeps a unique local fingerprint.
+
+[main.plugins.grid]
+enabled = false
+report = false
+
+[personality]
+advertise = false

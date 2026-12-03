@@ -10,15 +10,23 @@ API_ADDRESS = "http://127.0.0.1:8666/api/v1"
 
 
 def is_connected():
-    try:
-        # check DNS
-        host = 'https://api.opwngrid.xyz/api/v1/uptime'
-        headers = {'user-agent': f'pwnagotchi/{pwnagotchi.__version__}'}
-        r = requests.get(host, headers=headers, timeout=(5.0, 20.0))
-        if r.json().get('isUp'):
-            return True
-    except:
-        pass
+    # Privacy fork (B0xM4k3R): this used to probe https://api.opwngrid.xyz on
+    # every epoch (see cli.py do_auto_mode / do_manual_mode) with a
+    # 'pwnagotchi/<version>' user-agent, which told opwngrid "a pwnagotchi is
+    # online at this IP" continuously - even with the grid plugin disabled.
+    # This unit never talks to opwngrid, so the check now hits a neutral
+    # captive-portal endpoint with a generic user-agent. Its only job is to
+    # decide whether the 'internet_available' event fires (e.g. so the wpa-sec
+    # plugin knows it can upload captures); it does not identify the device.
+    for host in ('http://connectivitycheck.gstatic.com/generate_204',
+                 'http://cp.cloudflare.com/generate_204'):
+        try:
+            r = requests.get(host, headers={'user-agent': 'Mozilla/5.0'},
+                             timeout=(5.0, 10.0))
+            if r.status_code in (200, 204):
+                return True
+        except:
+            pass
     return False
 
 

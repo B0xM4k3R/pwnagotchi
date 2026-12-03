@@ -40,6 +40,12 @@ install -v -m 755 files/01-motd "${ROOTFS_DIR}/etc/update-motd.d/01-motd"
 
 install -v -m 755 files/user-data "${ROOTFS_DIR}/boot/firmware/user-data"
 
+# Private-fork config drop-in: disables the grid plugin + mesh advertising so
+# the unit never talks to opwngrid. Merged over defaults by pwnagotchi's
+# conf.d loader. See the comments in the file.
+echo -e "\e[32m### Installing private-mode config drop-in ###\e[0m"
+install -v -m 644 files/00-private.toml "${ROOTFS_DIR}/etc/pwnagotchi/conf.d/00-private.toml"
+
 # USB gadget networking: the Pi is always 10.0.0.2 over USB, and each board
 # gets its own USB MAC addresses. See the comments in each file.
 echo -e "\e[32m### Installing USB gadget networking ###\e[0m"
