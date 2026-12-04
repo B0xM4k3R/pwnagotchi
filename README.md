@@ -128,18 +128,46 @@ single-device build, so you trigger it by hand.
 Default config lives in `/etc/pwnagotchi/`; per-unit overrides go in
 `/etc/pwnagotchi/conf.d/*.toml`.
 
+### How configuration works — `default.toml`, `config.toml`, and `conf.d`
+
+pwnagotchi merges its config from three places, in this order — **last one wins**:
+
+1. **`/etc/pwnagotchi/default.toml`** — the complete set of defaults, baked into
+   the image. **Don't edit it.** pwnagotchi *regenerates it from the image on every
+   boot* (if it differs from the shipped defaults it's overwritten at startup), so
+   anything you change here is wiped on the next reboot. This is also why a freshly
+   flashed unit's `config.toml` looks "empty" — every setting you see lives in
+   `default.toml`, not `config.toml`.
+2. **`/etc/pwnagotchi/config.toml`** — your overrides. On a fresh flash this file
+   **doesn't exist yet** (that's normal — `nano` will just show a blank buffer).
+   ⚠️ **Caveat:** saving config from the **web UI** rewrites this *entire* file and
+   can flatten values you added by hand (e.g. blank out an API key). It's a fragile
+   place for anything you care about.
+3. **`/etc/pwnagotchi/conf.d/*.toml`** — drop-in overrides, merged **last** so they
+   beat both files above, and the **web UI never touches them.** This is the safe,
+   durable home for per-unit settings.
+
+**Rule of thumb:** put anything you don't want to lose — your wpa-sec key, PiSugar
+settings — in a **`conf.d` drop-in**, never in `config.toml`.
+
 ### Add your wpa-sec API key (per unit)
 
-The key is **never baked into the shared image** — you add it on each unit once:
+The key is **never baked into the shared image** — you add it on each unit once, in
+a `conf.d` drop-in so the web UI can't overwrite it:
 
 1. Log in at [wpa-sec.stanev.org](https://wpa-sec.stanev.org) and copy your **key**
    (shown on the site once you're signed in).
-2. SSH to the unit (`ssh pi@10.0.0.2`) and edit `/etc/pwnagotchi/config.toml`:
-   ```toml
+2. SSH to the unit (`ssh pi@10.0.0.2`) and create
+   `/etc/pwnagotchi/conf.d/10-wpa-sec.toml` (replace the placeholder with your real
+   key first):
+   ```bash
+   sudo tee /etc/pwnagotchi/conf.d/10-wpa-sec.toml >/dev/null <<'EOF'
    main.plugins.wpa-sec.enabled = true
    main.plugins.wpa-sec.api_key = "PASTE_YOUR_KEY_HERE"
-   main.plugins.wpa-sec.download_results = true   # also pull back cracked passwords
+   main.plugins.wpa-sec.download_results = true
+   EOF
    ```
+   (`tee` writes the file in one shot — no `nano` save/permission dance.)
 3. Restart so the plugin picks it up:
    ```bash
    sudo systemctl restart pwnagotchi
@@ -149,6 +177,16 @@ Uploads then happen automatically whenever the Pi has internet; you can also for
 one from the plugin page (`http://10.0.0.2:8080/plugins/wpa-sec` → **Upload now**).
 The same page has a **Captured networks** table showing each handshake's status
 (pending / uploaded / invalid / cracked) and any recovered passwords.
+
+> **"Invalid" captures are normal — it's not a capture failure.** The plugin (and
+> wpa-sec) mark a capture **invalid** when it can't be dictionary-cracked, almost
+> always because it's **WPA3 (SAE)** or a **partial** handshake (missing EAPOL
+> frames). wpa-sec only cracks **WPA/WPA2-PSK**, and WPA3 is immune by design, so
+> in a WPA3-heavy area a low *crackable* yield is expected even when the unit is
+> capturing perfectly. You can confirm what a file actually contains with
+> `hcxpcapngtool -o /tmp/out.hc22000 <file>.pcapng` — a line like `EAPOL pairs
+> written to 22000 hash file` means it's valid/crackable; `KDV:0 ... not supported`
+> means WPA3.
 
 ### After reflashing a unit — clear the stale SSH host key
 
@@ -161,6 +199,45 @@ ssh-keygen -R 10.0.0.2
 ```
 
 The next `ssh pi@10.0.0.2` will prompt to accept the new fingerprint — that's expected.
+
+### Won't boot after (re)flashing — reseat the SD card
+
+If a freshly flashed card powers up but the unit **never comes up** on `10.0.0.2`
+— no SSH, no web UI — work through this *before* blaming the image. The tell-tale
+signature of this specific failure, seen from the host computer:
+
+- `lsusb` shows the Pi as **`2e8a:0013 Raspberry Pi USB Gadget`** — the Pi's
+  low-level firmware gadget, **not** the normal OS gadget — and
+- `dmesg` shows the link come up (`cdc_ether … renamed to enx…`) and then
+  **`NETDEV WATCHDOG: transmit queue … timed out`** repeating forever.
+
+That means the Pi has **power and a working USB cable/port** (it enumerates fine)
+but **isn't booting the OS off the card** — so no amount of IP-fiddling on the host
+will help. Nine times out of ten the card is fine and the culprit is a **marginal
+SD-slot contact**, worn by a day of insert/remove cycles. Confirm the card, then
+reseat:
+
+1. **Confirm the card is actually bootable** (rules out a bad flash). In a laptop
+   reader: the flash's **Verify** passed; the boot partition is populated
+   (`start.elf`, `kernel8.img`, `bcm2710-rpi-zero-2-w.dtb`, `config.txt`,
+   `cmdline.txt`, `overlays/`); and `cmdline.txt`'s `root=PARTUUID=xxxxxxxx-02`
+   matches the card. Check PARTUUIDs with `sudo partprobe /dev/sdX` **first** (to
+   drop a stale cached partition table), then `lsblk -o NAME,PARTUUID /dev/sdX`.
+2. **Reseat the card firmly** in the Pi until it clicks home, and cold-boot. This
+   re-establishes the contact and usually fixes it on the spot.
+3. **If a fresh flash still won't boot, let the card settle first:** put it in a
+   reader for a minute, **safely eject**, *then* into the Pi. A freshly written
+   card's controller is still flushing after Imager's verify; booting it too soon
+   can misread it. (In practice this felt like "running commands on the card fixed
+   it" — it was really the time powered in the reader plus the clean reseat, not
+   the commands.)
+4. **If it keeps failing on known-good cards**, the Pi's **SD slot is failing** —
+   a ~$15 Zero 2 W fixes it, and your image, cards, workflow and captures are all
+   unaffected (drop the same card into the new board).
+
+> The root cause of this whole failure mode is almost always **cutting power to a
+> running unit** — see *Running on battery* below. Shut down cleanly and you rarely
+> see it.
 
 ### Running on battery (and shutting down cleanly)
 
@@ -178,7 +255,8 @@ How you shut down cleanly depends on your battery:
   dies. The plugin ships **disabled** (it has nothing to talk to on a unit with
   no board); if you have a PiSugar, enable it and it will do a clean halt at
   **10%** then cut power. A PiSugar also has a **physical button** for a clean
-  manual shutdown with no screen or network. In `/etc/pwnagotchi/config.toml`:
+  manual shutdown with no screen or network. In a `conf.d` drop-in (e.g.
+  `/etc/pwnagotchi/conf.d/20-pisugar.toml`, so the web UI can't clobber it):
   ```toml
   main.plugins.pisugarx.enabled = true
   main.plugins.pisugarx.lowpower_shutdown_level = 10   # halt at this battery %
