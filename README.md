@@ -159,6 +159,40 @@ ssh-keygen -R 10.0.0.2
 
 The next `ssh pi@10.0.0.2` will prompt to accept the new fingerprint — that's expected.
 
+### Running on battery (and shutting down cleanly)
+
+Powered from a battery with no data cable, the unit boots straight into **AUTO**
+and captures on its own — but there's a catch: the web UI's **Shutdown** button
+and SSH both live on the USB link at `10.0.0.2`, which only exists while it's
+plugged into your computer. **In the field, on battery, there is no way to reach
+them.** Yanking the power instead risks corrupting the SD card (a dirty
+filesystem that may hang on the next boot).
+
+How you shut down cleanly depends on your battery:
+
+- **A smart battery board (PiSugar 2/3, recommended).** It reports its real
+  charge level over I²C, so the unit can shut *itself* down before the battery
+  dies. This is **enabled by default** — on battery it does a clean halt at
+  **10%** and then cuts power (`main.plugins.pisugarx`,
+  `lowpower_shutdown_level`). A PiSugar also has a **physical button** for a
+  clean manual shutdown with no screen or network. To change the threshold, edit
+  `/etc/pwnagotchi/config.toml`:
+  ```toml
+  main.plugins.pisugarx.lowpower_shutdown_level = 15   # halt at 15% instead of 10%
+  ```
+  The plugin is harmless if no PiSugar is attached — it finds no I²C device, says
+  so once in the log, and stays idle.
+
+- **A dumb USB power bank.** The Pi can't read its charge level (no data line, no
+  fuel gauge), so **automatic low-battery shutdown isn't possible** — the bank
+  just outputs 5 V until it dies. Your only clean option is to **tether it to
+  your computer first**, hit **Shutdown** on the web UI (or `ssh pi@10.0.0.2` →
+  `sudo shutdown -h now`), wait ~15 s for the LED to go dark, *then* pull power.
+  If you run on battery often, a PiSugar is worth it.
+
+Either way: **always shut down cleanly before cutting power** to protect the SD
+card.
+
 ---
 
 > Everything below is from the upstream project this fork is based on.

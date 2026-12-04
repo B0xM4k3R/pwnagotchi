@@ -76,6 +76,7 @@ class PiSugarServer:
         """
         Attempt to connect to the PiSugar device in a background thread.
         """
+        warned_not_found = False
         while self.model is None:
             if self.check_device(PiSugar_addresses["PiSugar2"]) is not None:
                 self.address = PiSugar_addresses["PiSugar2"]
@@ -90,9 +91,17 @@ class PiSugarServer:
                 self.device_init()
             else:
                 self.model = None
-                logging.info(
-                    "No PiSugar device was found. Please check if the PiSugar device is powered on."
-                )
+                # Enabled by default so a PiSugar works out of the box, but most
+                # units have no PiSugar attached. Say so once, then stay quiet
+                # instead of spamming the log every 5s forever.
+                if not warned_not_found:
+                    logging.info(
+                        "No PiSugar device was found; battery monitoring is "
+                        "idle. (Harmless if you have no PiSugar.)"
+                    )
+                    warned_not_found = True
+                else:
+                    logging.debug("No PiSugar device was found.")
                 time.sleep(5)
         logging.info(f"{self.model} is connected")
         # Once connected, start the timer

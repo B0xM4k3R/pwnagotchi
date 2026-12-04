@@ -104,8 +104,14 @@ gateway = "" # leave empty unless you need a specific gateway
 display = false # show coords on display
 display_altitude = false # show altitude on display
 
+# Enabled by default so a PiSugar battery board works out of the box: on battery
+# it auto-does a CLEAN shutdown at lowpower_shutdown_level %, then cuts the rail,
+# which avoids the SD corruption a yanked power cable causes. Harmless with no
+# PiSugar attached — the plugin finds no I2C device and stays idle (it says so
+# once in the log, then goes quiet). Needs a PiSugar 2/3 (or compatible); a dumb
+# USB power bank can't report its charge level, so none of this applies to one.
 [main.plugins.pisugarx]
-enabled = false
+enabled = true
 rotation = false
 default_display = "percentage"
 lowpower_shutdown = true
