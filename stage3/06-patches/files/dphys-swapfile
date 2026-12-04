@@ -13,7 +13,11 @@
 
 # set size to absolute value, leaving empty (default) then uses computed value
 #   you most likely don't want this, unless you have an special disk situation
-CONF_SWAPSIZE=2048
+# This fork ships with NO swap: the dphys-swapfile service is masked in
+# stage3/06-patches/01-run-chroot.sh, so no swapfile is created at all. This 0 is
+# a backup in case the service is ever unmasked. For a small swap instead, set
+# this to e.g. 256 and run `systemctl unmask --now dphys-swapfile`.
+CONF_SWAPSIZE=0
 
 # set size to computed value, this times RAM size, dynamically adapts,
 #   guarantees that there is enough swap without wasting disk space on excess
