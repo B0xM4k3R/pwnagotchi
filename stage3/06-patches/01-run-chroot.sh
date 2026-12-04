@@ -20,13 +20,15 @@ systemctl mask rpi-usb-gadget-ics.service
 # pwngrid-peer masked (not just disabled) so nothing - an upgrade, the brcmfmac
 # watchdog, a stray `systemctl start` - can bring the mesh/enrolment daemon back.
 systemctl mask pwngrid-peer.service
-# No swap. This is a capture appliance that idles within the Zero 2 W's 512 MB
-# of RAM; the stock image put a 2 GB swapfile on the SD card, which is wasted
-# space and needless flash wear. Masked (not just disabled) so nothing recreates
-# /var/swap, with CONF_SWAPSIZE=0 in /etc/dphys-swapfile as backup. If a unit
-# ever OOMs (e.g. during a heavy plugin install), set CONF_SWAPSIZE to 256 and
-# `systemctl unmask --now dphys-swapfile` for a small swap.
+# No DISK swap: the stock image put a 2 GB swapfile on the SD card, which is
+# wasted space and needless flash wear. dphys-swapfile is masked (not just
+# disabled) so nothing recreates /var/swap, with CONF_SWAPSIZE=0 in
+# /etc/dphys-swapfile as backup. OOM headroom comes from zram instead (below).
 systemctl mask dphys-swapfile.service
+# zram: compressed swap in RAM (config in /etc/default/zramswap) - OOM insurance
+# for memory spikes (a plugin pip install, an apt run) on the 512 MB Zero 2 W,
+# with zero SD-card writes. Replaces the disk swapfile masked above.
+systemctl enable zramswap.service
 systemctl disable wpa_supplicant apt-daily-upgrade.service apt-daily-upgrade.timer apt-daily.service apt-daily.timer
 
 echo -e "\e[32m### Disable apt packages from upgrading ###\e[0m"

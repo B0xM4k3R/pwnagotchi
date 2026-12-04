@@ -45,3 +45,4 @@ wget
 wl
 xxd
 zlib1g-dev
+zram-tools

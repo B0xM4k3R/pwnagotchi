@@ -13,10 +13,11 @@
 
 # set size to absolute value, leaving empty (default) then uses computed value
 #   you most likely don't want this, unless you have an special disk situation
-# This fork ships with NO swap: the dphys-swapfile service is masked in
-# stage3/06-patches/01-run-chroot.sh, so no swapfile is created at all. This 0 is
-# a backup in case the service is ever unmasked. For a small swap instead, set
-# this to e.g. 256 and run `systemctl unmask --now dphys-swapfile`.
+# This fork ships with NO disk swap: dphys-swapfile is masked in
+# stage3/06-patches/01-run-chroot.sh, so no swapfile is created on the SD card.
+# Compressed-RAM swap is provided by zram-tools instead (see /etc/default/zramswap).
+# This 0 is a backup in case the service is ever unmasked; to use a disk swapfile
+# instead of zram, set a size here and `systemctl unmask --now dphys-swapfile`.
 CONF_SWAPSIZE=0
 
 # set size to computed value, this times RAM size, dynamically adapts,

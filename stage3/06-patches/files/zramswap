@@ -1,0 +1,19 @@
+# zram compressed swap for the Pi Zero 2 W (512 MB RAM), managed by zram-tools.
+#
+# This fork ships NO disk swap (dphys-swapfile is masked - a swapfile on the SD
+# card is wasted space and needless flash wear). A small compressed-RAM swap
+# instead gives OOM headroom for the occasional memory spike (a plugin pip
+# install, an apt run) with ZERO SD-card writes.
+
+# Compression algorithm. lzo-rle is fast and universally supported by the Pi
+# kernel - important on the Zero 2 W's weak CPU, since swap is exercised exactly
+# when the system is already under load.
+ALGO=lzo-rle
+
+# zram device size as a percentage of total RAM. 50% of 512 MB = ~256 MB of
+# (uncompressed) swap capacity; the actual RAM consumed is only what is stored,
+# after compression. Set a fixed SIZE=<MiB> instead if you prefer.
+PERCENT=50
+
+# Higher than any disk swap would be, so zram is always preferred.
+PRIORITY=100

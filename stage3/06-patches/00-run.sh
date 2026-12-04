@@ -19,6 +19,9 @@ install -v -m 755 files/brcmfmac-watchdog.sh "${ROOTFS_DIR}/usr/bin/brcmfmac-wat
 # /etc/
 echo -e "\e[32m### Installing /etc/ files ###\e[0m"
 install -v -m 644 files/dphys-swapfile "${ROOTFS_DIR}/etc/dphys-swapfile"
+# zram compressed-RAM swap config (see the file). dphys-swapfile (disk swap) is
+# masked in 01-run-chroot.sh; zram-tools provides swap in RAM instead.
+install -v -m 644 files/zramswap "${ROOTFS_DIR}/etc/default/zramswap"
 
 # /etc/bash_completion.d/
 echo -e "\e[32m### Installing /etc/bash_completion.d/ files ###\e[0m"
