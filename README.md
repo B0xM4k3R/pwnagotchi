@@ -46,23 +46,24 @@ Trixie), run **headless** (no e-ink/display; monitored over the web UI) and kept
 **Other**
 - `health` plugin: at-a-glance healthy/capturing status, upload confirmation, and
   a low-disk / SD-health guard.
-- **Slimmed image** (see below and `stage3/08-slim`): **~391 MB** to download vs
+- **Slimmed image** (see below and `stage3/08-slim`): **~348 MB** to download vs
   **1.29 GB** for the stock jayofelony 64-bit release (`pwnagotchi-64bit-2.9.5.8`)
-  — about **70% smaller**. Auto-update is repointed to this fork.
+  — about **73% smaller**. Auto-update is repointed to this fork.
 - **Fully autonomous** — powered without a data connection, it **boots straight
   into AUTO on its own** and starts capturing. No login, no app, no button.
 
 ## How small, and what the slim build removes
 
 The stock jayofelony 64-bit release (`pwnagotchi-64bit-2.9.5.8.img.xz`) is
-**1.29 GB** to download; this fork's image is **~391 MB** — roughly **70%
+**1.29 GB** to download; this fork's image is **~348 MB** — roughly **73%
 smaller**. Two things get it there:
 
 1. **The fork's own removals** — the pwngrid mesh daemon, the paid-service
    plugins (`ohcapi`, `pwncrack`), and (this being a Zero 2 W build) the Pi-5
    kernel and USB-Wi-Fi-adapter firmware.
-2. **The `stage3/08-slim` stage** below, which on our CI builds measurably takes
-   the image from **~843 MB → ~391 MB**.
+2. **The `stage3/08-slim` stage** below, which on our CI builds strips the
+   uncompressed root filesystem from **~3167 MB → ~1377 MB** (saving ~1790 MB of
+   build tooling) — which is what brings the compressed download down to ~348 MB.
 
 `stage3/08-slim` runs **last**, after everything is compiled, so it strips only
 what was needed to *build* the image — never what it needs to *run*. It measures
@@ -98,14 +99,16 @@ single-device build, so you trigger it by hand.
 
 > **You have to fork this repo first.** GitHub only lets people with write access
 > run a workflow, so you can't build from *this* repo — fork it to your own
-> account and run the build there. (There are no prebuilt images published; the
-> `.img.xz` only exists as a CI artifact on a run you kick off yourself.)
+> account and run the build there. (No images are published for public download.
+> If you have access to this repo, tagged [releases](../../releases) carry a
+> ready-to-flash `.img.xz`; otherwise build your own — a CI artifact from a run
+> you kick off exists for 30 days, and a release is the durable copy.)
 
 1. **Fork** this repo to your account.
 2. In **your fork**: **Actions → Build image → Run workflow** (branch `main`).
    First time, GitHub asks you to enable Actions on the fork — click to allow.
 3. When it finishes (~12–18 min), download the `pwnagotchi-zero2w-*` artifact
-   (~390 MB) and extract the `.img.xz`.
+   (~348 MB) and extract the `.img.xz`.
 4. Flash it (Raspberry Pi Imager, `dd`, or balenaEtcher) to a microSD card.
 5. **First boot takes ~5 minutes** — on the very first boot it expands the
    filesystem and generates its keys, so give it a few minutes before you expect
