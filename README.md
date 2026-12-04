@@ -185,10 +185,23 @@ How you shut down cleanly depends on your battery:
 
 - **A dumb USB power bank.** The Pi can't read its charge level (no data line, no
   fuel gauge), so **automatic low-battery shutdown isn't possible** — the bank
-  just outputs 5 V until it dies. Your only clean option is to **tether it to
-  your computer first**, hit **Shutdown** on the web UI (or `ssh pi@10.0.0.2` →
-  `sudo shutdown -h now`), wait ~15 s for the LED to go dark, *then* pull power.
-  If you run on battery often, a PiSugar is worth it.
+  just outputs 5 V until it dies.
+
+  > ⚠️ **Never just unplug the power bank (or let it run flat).** Pulling power
+  > from a running Pi corrupts the SD card and the unit will likely hang on its
+  > next boot — exactly the failure that bricks these. To stop it cleanly when
+  > it's on a power bank:
+  >
+  > 1. **Leave the power bank plugged in** (keep it running).
+  > 2. Connect the **inner micro-USB (data) port to your computer** — now `usb0`
+  >    comes up and you can reach it.
+  > 3. Open the web UI at `http://10.0.0.2:8080` and click **Shutdown** (or
+  >    `ssh pi@10.0.0.2` → `sudo shutdown -h now`).
+  > 4. Wait ~15 s for the green LED to stop blinking, **then** remove power.
+
+  If you run on battery often, a PiSugar (above) removes this hassle entirely —
+  it shuts the unit down on its own before the battery dies, and has a physical
+  button for a clean manual shutdown in the field.
 
 Either way: **always shut down cleanly before cutting power** to protect the SD
 card.
