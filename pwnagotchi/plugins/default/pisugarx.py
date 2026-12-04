@@ -830,7 +830,9 @@ class PiSugar(plugins.Plugin):
             capacity = 0
             voltage = 0.00
             temp = 0
-            logging.info(f"[PiSugarX] PiSugar is not ready")
+            # on_ui_update fires every UI refresh (~5s); at INFO this spams the
+            # log forever on any unit without a working PiSugar. Debug only.
+            logging.debug("[PiSugarX] PiSugar is not ready")
 
         # Check if battery is plugged in
         battery_plugged = self.safe_get(

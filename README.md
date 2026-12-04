@@ -175,13 +175,13 @@ How you shut down cleanly depends on your battery:
 
 - **A smart battery board (PiSugar 2/3, recommended).** It reports its real
   charge level over I²C, so the unit can shut *itself* down before the battery
-  dies. This is **enabled by default** — on battery it does a clean halt at
-  **10%** and then cuts power (`main.plugins.pisugarx`,
-  `lowpower_shutdown_level`). A PiSugar also has a **physical button** for a
-  clean manual shutdown with no screen or network. To change the threshold, edit
-  `/etc/pwnagotchi/config.toml`:
+  dies. The plugin ships **disabled** (it has nothing to talk to on a unit with
+  no board); if you have a PiSugar, enable it and it will do a clean halt at
+  **10%** then cut power. A PiSugar also has a **physical button** for a clean
+  manual shutdown with no screen or network. In `/etc/pwnagotchi/config.toml`:
   ```toml
-  main.plugins.pisugarx.lowpower_shutdown_level = 15   # halt at 15% instead of 10%
+  main.plugins.pisugarx.enabled = true
+  main.plugins.pisugarx.lowpower_shutdown_level = 10   # halt at this battery %
   ```
   The plugin is harmless if no PiSugar is attached — it finds no I²C device, says
   so once in the log, and stays idle.

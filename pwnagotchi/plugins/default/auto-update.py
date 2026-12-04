@@ -205,10 +205,14 @@ class AutoUpdate(plugins.Plugin):
                 display.update(force=True, new_data={'status': 'Checking for updates ...'})
 
                 to_install = []
-                to_check = [
-                    ('jayofelony/bettercap', parse_version('bettercap -version'), True, 'bettercap'),
-                    ('jayofelony/pwngrid', parse_version('pwngrid -version'), True, 'pwngrid-peer'),
-                ]
+                # This fork pins its native binaries to the versions baked into
+                # the image; you update by reflashing (or via the pwnagotchi
+                # release updater in /usr/bin/auto-update.sh). pwngrid-peer is
+                # masked, so "updating" it just overwrites the binary and then
+                # fails to restart a masked unit; and bettercap is deliberately
+                # not auto-bumped in the field, where a breaking release could
+                # silently disrupt capture. So nothing is checked here.
+                to_check = []
 
                 for repo, local_version, is_native, svc_name in to_check:
                     info = check(local_version, repo, is_native, self.options['token'])

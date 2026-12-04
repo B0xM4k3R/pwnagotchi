@@ -37,8 +37,12 @@ custom_plugins = "/etc/pwnagotchi/custom-plugins/"
 enabled = true
 backup_location = "/etc/pwnagotchi/backups"
 
+# In-process binary updater (bettercap/pwngrid). Disabled: this fork pins those
+# binaries to the image and the update list is now empty, so the plugin has
+# nothing to do. pwnagotchi itself still updates via /usr/bin/auto-update.sh
+# (auto-update.timer) when a newer fork release is published.
 [main.plugins.auto-update]
-enabled = true
+enabled = false
 install = true
 interval = 1
 token = "" # Create a personal access token (classic) with scope set to public_repo to use the GitHub API
@@ -104,14 +108,14 @@ gateway = "" # leave empty unless you need a specific gateway
 display = false # show coords on display
 display_altitude = false # show altitude on display
 
-# Enabled by default so a PiSugar battery board works out of the box: on battery
-# it auto-does a CLEAN shutdown at lowpower_shutdown_level %, then cuts the rail,
-# which avoids the SD corruption a yanked power cable causes. Harmless with no
-# PiSugar attached — the plugin finds no I2C device and stays idle (it says so
-# once in the log, then goes quiet). Needs a PiSugar 2/3 (or compatible); a dumb
-# USB power bank can't report its charge level, so none of this applies to one.
+# PiSugar battery board support. Disabled by default: most units have no
+# PiSugar, and the plugin logs on every UI refresh when no board is present.
+# If you have a PiSugar 2/3, set enabled = true — the pre-set lowpower_shutdown
+# options below then do a CLEAN shutdown at lowpower_shutdown_level % and cut the
+# rail on low battery, avoiding the SD corruption a yanked power cable causes.
+# (A dumb USB power bank can't report its charge level, so this won't help one.)
 [main.plugins.pisugarx]
-enabled = true
+enabled = false
 rotation = false
 default_display = "percentage"
 lowpower_shutdown = true
