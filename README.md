@@ -140,9 +140,13 @@ pwnagotchi merges its config from three places, in this order — **last one win
    `default.toml`, not `config.toml`.
 2. **`/etc/pwnagotchi/config.toml`** — your overrides. On a fresh flash this file
    **doesn't exist yet** (that's normal — `nano` will just show a blank buffer).
-   ⚠️ **Caveat:** saving config from the **web UI** rewrites this *entire* file and
-   can flatten values you added by hand (e.g. blank out an API key). It's a fragile
-   place for anything you care about.
+   ⚠️ **History:** older images had a footgun here — saving config from the web UI
+   dumped the *entire* merged config back into this file and could flatten values
+   you'd added by hand (famously blanking out a wpa-sec API key). This fork fixes
+   that: the web UI now writes **only your overrides** (the diff from the shipped
+   defaults), so a field that matches its default is omitted and can't clobber a
+   `conf.d` drop-in or a hand-set key. The fix ships in images built from this repo;
+   a unit still running an older image keeps the old behavior until you reflash.
 3. **`/etc/pwnagotchi/conf.d/*.toml`** — drop-in overrides, merged **last** so they
    beat both files above, and the **web UI never touches them.** This is the safe,
    durable home for per-unit settings.
