@@ -81,6 +81,34 @@ def merge_config(user, default):
     return user
 
 
+def diff_config(new, default):
+    """
+    Recursively return only the parts of `new` that differ from `default`.
+
+    Used by the web config editor so it writes a MINIMAL overrides file to
+    /etc/pwnagotchi/config.toml instead of a full dump of the merged config.
+    A full dump re-writes every key, so a field left blank in the web form
+    (e.g. an unshown api_key that comes back as "") overwrites a value the user
+    set by hand. By writing only what actually differs from the shipped
+    defaults, a value equal to the default is simply omitted - it can't clobber
+    a drop-in (conf.d) or a hand-set key, and config.toml stays small and
+    readable.
+    """
+    if isinstance(new, dict) and isinstance(default, dict):
+        out = {}
+        for k, v in new.items():
+            if k not in default:
+                out[k] = v
+            elif isinstance(v, dict) and isinstance(default[k], dict):
+                sub = diff_config(v, default[k])
+                if sub:
+                    out[k] = sub
+            elif v != default[k]:
+                out[k] = v
+        return out
+    return new
+
+
 def keys_to_str(data):
     if isinstance(data, list):
         converted_list = list()

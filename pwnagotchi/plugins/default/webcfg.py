@@ -4,9 +4,49 @@ import toml
 import threading  # FIX B5: replaced _thread with threading
 import pwnagotchi
 from pwnagotchi import restart, plugins
-from pwnagotchi.utils import save_config, merge_config
+from pwnagotchi.utils import save_config, merge_config, diff_config
 from flask import abort
 from flask import render_template_string
+
+import os
+
+USER_CONFIG = "/etc/pwnagotchi/config.toml"
+
+
+def _reference_defaults():
+    """
+    Load the shipped defaults (pwnagotchi/defaults.toml) - the same file the
+    boot process regenerates /etc/pwnagotchi/default.toml from. Returns {} if
+    it can't be read, so the caller can fall back to the old behaviour.
+    """
+    try:
+        ref = os.path.join(os.path.dirname(pwnagotchi.__file__), "defaults.toml")
+        with open(ref, "rt") as fp:
+            return toml.load(fp)
+    except Exception as ex:
+        logging.warning("[webcfg] could not read reference defaults: %s" % ex)
+        return {}
+
+
+def _save_overrides(posted):
+    """
+    Save the web form non-destructively.
+
+    The form holds the FULL merged config (get-config returns self.config, i.e.
+    defaults + config.toml + conf.d), so a plain save_config() dumps everything
+    back into config.toml and overwrites hand-set values - most visibly blanking
+    an api_key back to "". Instead we write only what actually differs from the
+    shipped defaults: a field equal to its default is omitted entirely, so it
+    can't clobber a conf.d drop-in or a key set by hand, and config.toml stays a
+    small, readable overrides file. If the reference defaults can't be read we
+    fall back to the original full write so a save never fails.
+    """
+    defaults = _reference_defaults()
+    if defaults:
+        save_config(diff_config(posted, defaults), USER_CONFIG)
+    else:
+        save_config(posted, USER_CONFIG)
+
 
 INDEX = """
 {% extends "base.html" %}
@@ -729,7 +769,7 @@ class WebConfig(plugins.Plugin):
         elif request.method == "POST":
             if path == "save-config":
                 try:
-                    save_config(request.get_json(), '/etc/pwnagotchi/config.toml')  # test
+                    _save_overrides(request.get_json())
                     # bettercap doesn't need reloading for a config save / mode
                     # switch (see pwnagotchi.restart()'s restart_bettercap arg) -
                     # doing so anyway reloads the wifi driver on every save,
@@ -754,9 +794,7 @@ class WebConfig(plugins.Plugin):
                             "    Agent CONFIG:\n%s" % repr(self._agent._config)
                         )
                     logging.debug("   Updated CONFIG:\n%s" % request.get_json())
-                    save_config(
-                        request.get_json(), "/etc/pwnagotchi/config.toml"
-                    )  # test
+                    _save_overrides(request.get_json())
                     return "success"
                 except Exception as ex:
                     logging.error("[webcfg mergesave] %s" % ex)
